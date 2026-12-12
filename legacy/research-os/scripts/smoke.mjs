@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
 const uiRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
-const root = resolve(process.env.RESEARCHOS_ROOT ?? resolve(uiRoot, "../llm-research-os"));
+const root = resolve(process.env.RESEARCHOS_ROOT ?? resolve(uiRoot, "../../../llm-research-os"));
 const fixtureRoot = await mkdtemp(join(tmpdir(), "researchos-browser-"));
 let server;
 let browser;

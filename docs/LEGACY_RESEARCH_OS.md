@@ -1,6 +1,6 @@
 # 旧 Research OS 界面
 
-以下命令均在仓库根目录执行；新 MCP 工作台请使用根目录 README 的 `npm start`。
+以下命令从仓库根目录执行。当前白板请使用根目录的 `npm start`。旧界面和依赖已完整分开，存放于 `legacy/research-os/`。
 
 
 以下为保留的旧实现；与新的 MCP 工作台独立。
@@ -16,15 +16,15 @@
 需要 Node.js 22。
 
 ```bash
-npm ci
-npm run typecheck
-npm run build
+npm --prefix legacy/research-os ci --ignore-scripts
+npm run legacy:typecheck
+npm run legacy:build
 ```
 
-默认产物在 `dist/`。要让上游服务器使用这份界面，把产物写进它的静态目录后再启动：
+默认产物在 `legacy/research-os/dist/`。要让上游服务器使用这份界面，把产物写进它的静态目录后再启动：
 
 ```bash
-RESEARCHOS_STATIC_DIR=../llm-research-os/src/llm_research_os/web/static npm run build
+RESEARCHOS_STATIC_DIR="$PWD/../llm-research-os/src/llm_research_os/web/static" npm run legacy:build
 ```
 
 在上游仓库中：
@@ -40,7 +40,7 @@ uv run researchos web serve --root ./ws --port 8787
 冒烟测试启动上游仓库里的合成夹具服务器，打开的是该仓库静态目录里的已构建包。先按上一节把本仓库构建进那个目录，再跑：
 
 ```bash
-RESEARCHOS_ROOT=../llm-research-os npm run test:browser
+RESEARCHOS_ROOT="$PWD/../llm-research-os" npm run legacy:test:browser
 ```
 
 未设置 `RESEARCHOS_ROOT` 时，默认使用同级目录 `../llm-research-os`。
