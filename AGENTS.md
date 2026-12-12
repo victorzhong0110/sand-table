@@ -50,6 +50,10 @@ G
 
 提交说明里不能有 `Co-authored-by`。推送前运行 `git log -1 --format=%B` 检查：最后一行是上表里的一个字母；如果工具或钩子自动加上了 `Co-authored-by`，用 `git commit --amend` 删掉（同样带上面的环境变量，并保留署名）再推送。
 
+## 白板交互改动
+
+涉及 T86–T88 时先读[交互设计与验收](docs/kernel-v3/08-interaction.md)和[实测基线](docs/interaction/README.md)。样稿使用示例数据，只作行为参考。实现仍走原有工具、版本校验和历史。PR 里并列展示动作、当前选区、服务端实际收到的内容和持久化结果。对动效至少展示一次正常播放、一次中途接管和一次减少动效。明确写出哪些用夹具验证、哪些在真实设备和模型上验证。
+
 ## 常用命令
 
 在 `workbench/` 目录下：
@@ -63,7 +67,7 @@ G
 | `npm run test:blank` | 空白白板浏览器测试（需要 Chromium，可设 `CHROMIUM_PATH`） |
 | `npm run test:local` | 本地宿主浏览器测试 |
 
-在仓库根目录：`npm start` 启动本地工作台。
+根目录 `npm start` 启动本地工作台，`npm run build` 构建工作台，`npm run test:interaction` 复测拖动、写回和选择读回。
 
 ## 目录速览
 
