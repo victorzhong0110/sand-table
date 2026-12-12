@@ -76,4 +76,4 @@ G
 | `workbench/board/` | 白板界面（React）。`board/data-client/` 把内核行翻译成界面还在用的形状 |
 | `workbench/local/` | 本地浏览器宿主与 MCP 桥接 |
 | `workbench/dsh-plugin/` | DeepSeek Harness 插件 |
-| `src/`（仓库根目录） | 旧 Research OS 界面，与本项目无关，不要修改 |
+| `legacy/research-os/` | 旧 Research OS 界面，与本项目无关，不要修改 |

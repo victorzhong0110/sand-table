@@ -4,22 +4,20 @@
   "version": "0.0.0",
   "description": "A shared spatial workbench for people and their AI, with local MCP and source-backed repository understanding.",
   "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
-    "typecheck": "tsc --noEmit",
-    "build": "vite build",
-    "test:browser": "node scripts/smoke.mjs",
-    "start": "node scripts/start-workbench.mjs"
-  },
-  "dependencies": {
-    "react": "19.3.0",
-    "react-dom": "19.3.0"
-  },
-  "devDependencies": {
-    "@types/react": "19.3.0",
-    "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "5.1.0",
-    "playwright": "1.62.1",
-    "typescript": "5.9.3",
-    "vite": "7.3.6"
+    "start": "node scripts/start-workbench.mjs",
+    "build": "node scripts/run-workbench.mjs build",
+    "typecheck": "node scripts/run-workbench.mjs typecheck",
+    "format:check": "node scripts/run-workbench.mjs format:check",
+    "test": "node scripts/run-workbench.mjs test",
+    "test:browser": "node scripts/run-workbench.mjs test:browser",
+    "test:blank": "node scripts/run-workbench.mjs test:blank",
+    "test:interaction": "node scripts/run-workbench.mjs test:interaction",
+    "legacy:build": "npm --prefix legacy/research-os run build",
+    "legacy:typecheck": "npm --prefix legacy/research-os run typecheck",
+    "legacy:test:browser": "npm --prefix legacy/research-os run test:browser"
   }
 }
