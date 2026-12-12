@@ -1,0 +1,1576 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Sand Table · 这一轮要等多久？</title>
+    <style>
+      :root {
+        --ink: #252624;
+        --quiet: #666760;
+        --line: #e3e2db;
+        --bg: #f9f8f4;
+        --a: #25679a;
+        --b: #087866;
+        --c: #ac5813;
+        --ui:
+          -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC",
+          system-ui, sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: var(--bg);
+        font: 15px/1.56 var(--ui);
+        -webkit-font-smoothing: antialiased;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 0;
+        background: transparent;
+        border-radius: 10px;
+        padding: 0 10px;
+        gap: 6px;
+        min-height: 38px;
+        transition: background-color 0.16s;
+        touch-action: manipulation;
+      }
+      button:disabled {
+        cursor: default;
+        opacity: 0.3;
+      }
+      button:enabled:hover {
+        background: #2728190b;
+      }
+      button:active {
+        transform: scale(0.97);
+      }
+      button:focus-visible,
+      input:focus-visible,
+      [tabindex]:focus-visible {
+        outline: 2px solid #1f75a9;
+        outline-offset: 3px;
+      }
+      button svg {
+        width: 19px;
+        height: 19px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex-shrink: 0;
+      }
+      header,
+      .cluster,
+      .tool,
+      .tools,
+      .top,
+      .head,
+      .foot,
+      .seg,
+      .player,
+      .eq,
+      .bottom,
+      .result {
+        display: flex;
+        align-items: center;
+      }
+      header {
+        justify-content: space-between;
+        padding: 0 3.2%;
+        height: 64px;
+        gap: 12px;
+        border-bottom: 1px solid var(--line);
+        background: #fffefa;
+      }
+      .brand {
+        font: 650 18px/1.15 var(--ui);
+        letter-spacing: -0.7px;
+        gap: 11px;
+        white-space: nowrap;
+      }
+      .mark {
+        width: 28px;
+        height: 28px;
+      }
+      .pill {
+        font-size: 12px;
+        color: #68675f;
+        letter-spacing: 0.05em;
+        border-left: 1px solid #e5e2d8;
+        margin-left: 9px;
+        padding-left: 20px;
+      }
+      header button,
+      .tools button {
+        font-size: 14px;
+      }
+      main {
+        max-width: 1060px;
+        margin: auto;
+        padding: clamp(18px, 4.4vh, 54px) 32px 36px;
+      }
+      .top,
+      .head,
+      .foot,
+      .bottom {
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .top {
+        align-items: flex-end;
+        margin: 0 3.3% 16px;
+      }
+      .eyebrow {
+        font-size: 13px;
+        color: var(--quiet);
+        letter-spacing: 0.07em;
+        margin-bottom: 5px;
+      }
+      h1 {
+        font-weight: 620;
+        font-size: clamp(25px, 3.1vw, 36px);
+        line-height: 1.35;
+        letter-spacing: -0.04em;
+        margin: 0;
+      }
+      .result {
+        gap: 4px;
+        color: var(--c);
+        font-variant-numeric: tabular-nums;
+        line-height: 1.1;
+      }
+      #total {
+        font:
+          500 clamp(44px, 5vw, 64px)/1 Georgia,
+          serif;
+        min-width: 0.48em;
+        display: inline-block;
+        text-align: right;
+      }
+      .result small {
+        font-size: 18px;
+        margin: 18px 0 0 3px;
+      }
+      #diff {
+        font-size: 13px;
+        color: #8e541e;
+        align-self: center;
+        margin: 6px 12px 0 0;
+        line-height: 1.4;
+        text-align: right;
+      }
+      .board {
+        position: relative;
+        background-color: #fffefa;
+        background-image: radial-gradient(#79766b2a 0.85px, transparent 1px);
+        background-size: 20px 20px;
+        border-radius: 24px;
+        border: 1px solid #e5e3db;
+        box-shadow:
+          0 8px 28px #33200605,
+          0 1px 2px #33200607;
+      }
+      .tools {
+        padding: 14px 17px 0;
+        gap: 10px;
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+      .tool,
+      .seg {
+        padding: 3px;
+        border-radius: 13px;
+        box-shadow: 0 0 0 1px #e7e5df;
+        background: #f3f2ed;
+        gap: 2px;
+      }
+      .tool button,
+      .seg button {
+        min-height: 32px;
+        padding: 0 12px;
+        font-size: 13px;
+        color: #606259;
+      }
+      button[aria-pressed="true"] {
+        color: #22231f;
+        background: white;
+        box-shadow: 0 1px 3px #25190122;
+      }
+      .tool button[aria-pressed="true"] svg {
+        color: var(--c);
+      }
+      #scene {
+        width: 100%;
+        display: block;
+        overflow: visible;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        cursor: crosshair;
+      }
+      #scene text {
+        font-family: var(--ui);
+        fill: var(--ink);
+        user-select: none;
+        pointer-events: none;
+      }
+      #scene .node {
+        cursor: grab;
+        outline: none;
+      }
+      #scene .node:active {
+        cursor: grabbing;
+      }
+      #scene[data-mode="draw"] .node,
+      .port {
+        cursor: crosshair;
+      }
+      #scene .duration {
+        cursor: ew-resize;
+      }
+      #scene .node:focus-visible .plate,
+      #scene .node.selected .plate {
+        stroke: var(--col);
+        stroke-width: 2;
+      }
+      .plate {
+        stroke: #ddddd6;
+        stroke-width: 1;
+        fill: #fffffd;
+        filter: url(#shade);
+        transition: stroke 0.14s;
+      }
+      .port:hover .pin,
+      .node:hover .pin,
+      .node:focus-visible .pin {
+        r: 6;
+      }
+      #scene .letter {
+        font-size: 13px;
+        font-weight: 700;
+        fill: var(--col);
+      }
+      #scene .name {
+        font-size: 18px;
+        font-weight: 570;
+      }
+      #scene .unit {
+        font-size: 13px;
+        fill: #60625f;
+      }
+      #scene .secs {
+        font-size: 25px;
+        fill: var(--col);
+        font-weight: 520;
+        font-variant-numeric: tabular-nums;
+      }
+      #scene .time {
+        font-size: 12px;
+        fill: var(--col);
+        font-variant-numeric: tabular-nums;
+      }
+      .tentative {
+        fill: none;
+        stroke-width: 2.7;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+        stroke: #ab5916;
+      }
+      .foot {
+        padding: 8px 22px 18px;
+        font-size: 13px;
+        min-height: 53px;
+      }
+      #hint {
+        font-size: 13px;
+        color: var(--quiet);
+      }
+      .eq {
+        gap: 6px;
+        font-variant-numeric: tabular-nums;
+        justify-content: flex-end;
+        font-size: 17px;
+        letter-spacing: 0.01em;
+        white-space: nowrap;
+      }
+      .eq button {
+        font-size: 18px;
+        min-width: 34px;
+        padding: 1px 7px;
+        border-bottom: 1px dashed currentColor;
+        border-radius: 0;
+        cursor: ew-resize;
+        touch-action: none;
+        min-height: 28px;
+        user-select: none;
+      }
+      .eq .ans {
+        font-weight: 650;
+        margin-left: 4px;
+      }
+      .player {
+        gap: 13px;
+        min-height: 64px;
+        margin: 12px 3% 4px;
+      }
+      #play {
+        border-radius: 50%;
+        height: 44px;
+        width: 44px;
+        background: var(--ink);
+        color: white;
+        flex-shrink: 0;
+        box-shadow: 0 2px 5px #24231e16;
+      }
+      #play:hover {
+        background: #465049;
+      }
+      #play svg {
+        fill: currentColor;
+        stroke-width: 1.2;
+      }
+      #explain {
+        font-size: 16px;
+        flex: 1;
+        letter-spacing: 0.005em;
+      }
+      #clock {
+        font:
+          13px/1.5 ui-monospace,
+          "SFMono-Regular",
+          monospace;
+        color: #65675f;
+        min-width: 65px;
+      }
+      .tracks {
+        margin: 0 3.2%;
+        display: grid;
+        grid-template-columns: 112px auto;
+        column-gap: 10px;
+        align-items: center;
+      }
+      #ruler {
+        grid-column: 2;
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        height: 24px;
+        appearance: none;
+        background: transparent;
+        cursor: ew-resize;
+        touch-action: none;
+        position: relative;
+        z-index: 3;
+      }
+      #ruler::-webkit-slider-runnable-track {
+        background: #dfddd6;
+        height: 2px;
+      }
+      #ruler::-moz-range-track {
+        background: #dfddd6;
+        height: 2px;
+      }
+      #ruler::-webkit-slider-thumb {
+        appearance: none;
+        background: var(--ink);
+        border-radius: 5px;
+        width: 11px;
+        height: 14px;
+        margin-top: -6px;
+      }
+      #ruler::-moz-range-thumb {
+        appearance: none;
+        background: var(--ink);
+        border-radius: 4px;
+        width: 10px;
+        height: 14px;
+      }
+      .labels,
+      .lanes {
+        display: grid;
+        gap: 5px;
+        grid-template-rows: repeat(3, 26px);
+      }
+      .labels {
+        font-size: 13px;
+        align-items: center;
+      }
+      .labels span {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .labels i {
+        display: block;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--col);
+      }
+      .lanes {
+        position: relative;
+        background-image: linear-gradient(
+          90deg,
+          #25241b12 1px,
+          transparent 1px
+        );
+        background-size: var(--step) 100%;
+        border-right: 1px solid #25241b10;
+        cursor: ew-resize;
+        touch-action: none;
+      }
+      .lane {
+        position: relative;
+      }
+      .bar {
+        position: absolute;
+        inset-block: 0;
+        left: 0;
+        width: 0;
+        border-radius: 6px;
+        background: color-mix(in srgb, var(--col), white 82%);
+        color: var(--col);
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        padding-left: 7px;
+        transition:
+          width 0.2s,
+          left 0.2s;
+        font-size: 12px;
+        font-weight: 620;
+        white-space: nowrap;
+      }
+      .bar:before {
+        content: "";
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: var(--progress);
+        background: var(--col);
+        opacity: 0.2;
+      }
+      #needle {
+        position: absolute;
+        width: 1px;
+        top: -12px;
+        bottom: -3px;
+        background: #333637;
+        pointer-events: none;
+        z-index: 2;
+      }
+      .ticks {
+        grid-column: 2;
+        display: flex;
+        justify-content: space-between;
+        color: var(--quiet);
+        font-size: 11px;
+        margin-top: 6px;
+      }
+      .bottom {
+        margin: 18px 3% 0;
+        gap: 10px;
+        justify-content: space-between;
+        font-size: 12px;
+        color: var(--quiet);
+      }
+      .bottom button {
+        font-size: 13px;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      body.scrub .bar {
+        transition: none;
+      }
+      dialog {
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        max-width: min(92vw, 505px);
+        box-shadow: 0 12px 60px #1c191225;
+        background: #fffefa;
+        padding: 24px;
+        color: var(--ink);
+      }
+      dialog::backdrop {
+        background: #23211738;
+      }
+      dialog h2 {
+        font-size: 21px;
+        margin: 0;
+      }
+      dialog p {
+        font-size: 14px;
+        line-height: 1.85;
+      }
+      dialog .head {
+        margin-bottom: 15px;
+      }
+      @media (min-width: 721px) and (max-height: 920px) {
+        header {
+          height: 54px;
+        }
+        main {
+          padding-top: 17px;
+          padding-bottom: 12px;
+        }
+        .top {
+          margin-bottom: 12px;
+        }
+        h1 {
+          font-size: 31px;
+        }
+        #total {
+          font-size: 54px;
+        }
+        #scene {
+          max-height: clamp(225px, 35vh, 315px);
+        }
+        .bottom {
+          margin-top: 8px;
+        }
+        .player {
+          margin-top: 6px;
+          min-height: 56px;
+        }
+        .foot {
+          min-height: 44px;
+          padding-block: 4px 13px;
+        }
+      }
+      @media (min-width: 721px) and (max-height: 790px) {
+        .player {
+          min-height: 51px;
+        }
+        .labels,
+        .lanes {
+          grid-template-rows: repeat(3, 22px);
+        }
+        .tools {
+          padding-top: 10px;
+        }
+        #scene {
+          max-height: 32vh;
+        }
+        .eyebrow {
+          margin-bottom: 0;
+        }
+      }
+      @media (max-width: 720px) {
+        header {
+          padding: 0 12px;
+          height: 54px;
+        }
+        .brand {
+          font-size: 16px;
+          gap: 6px;
+        }
+        .mark {
+          width: 23px;
+        }
+        .brand .pill {
+          display: none;
+        }
+        header button {
+          padding: 0 7px;
+        }
+        main {
+          padding: 18px 10px 26px;
+        }
+        .top {
+          margin-bottom: 12px;
+        }
+        .top .eyebrow {
+          font-size: 11px;
+        }
+        h1 {
+          font-size: 22px;
+        }
+        .result {
+          white-space: nowrap;
+        }
+        .result small {
+          font-size: 15px;
+          margin-top: 10px;
+        }
+        #total {
+          font-size: 42px;
+        }
+        #diff {
+          display: none;
+        }
+        .board {
+          border-radius: 19px;
+        }
+        .tools {
+          gap: 5px;
+          padding: 10px 9px 0;
+        }
+        .tool,
+        .seg {
+          padding: 2px;
+        }
+        .tool button,
+        .seg button {
+          padding: 0 8px;
+          font-size: 12px;
+        }
+        .tool button {
+          font-size: 0;
+          gap: 0;
+        }
+        .tool button svg {
+          width: 18px;
+          height: 18px;
+        }
+        .foot {
+          padding: 5px 10px 12px;
+          flex-direction: column-reverse;
+          gap: 8px;
+        }
+        #scene {
+          max-height: 340px;
+        }
+        .eq {
+          font-size: 15px;
+          gap: 4px;
+        }
+        .eq button {
+          font-size: 16px;
+          min-width: 26px;
+        }
+        .hint {
+          font-size: 12px;
+        }
+        .player {
+          min-height: 60px;
+          margin: 8px 2% 2px;
+          gap: 10px;
+        }
+        #play {
+          height: 39px;
+          width: 39px;
+        }
+        #explain {
+          font-size: 14px;
+        }
+        #clock {
+          font-size: 11px;
+          min-width: 52px;
+        }
+        .tracks {
+          grid-template-columns: 84px auto;
+          column-gap: 5px;
+        }
+        .labels {
+          font-size: 11px;
+        }
+        .labels span {
+          gap: 5px;
+        }
+        .bar {
+          padding-left: 4px;
+          font-size: 10px;
+        }
+        .bottom {
+          margin-top: 12px;
+        }
+      }
+      @media (max-width: 365px) {
+        .seg button {
+          padding: 0 6px;
+        }
+        .bottom {
+          margin: 8px 0 0;
+          gap: 0;
+        }
+        .bottom button {
+          padding: 0 4px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *:before {
+          transition: none !important;
+          animation: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="cluster brand">
+        <svg class="mark" viewBox="0 0 28 28" fill="none">
+          <path d="M14 2 26 8 14 14 2 8Z" fill="#252723" />
+          <path
+            d="M2 14 14 20 26 14 M2 20 14 26 26 20"
+            stroke="#252723"
+            stroke-width="2.3"
+            stroke-linejoin="round"
+          /></svg
+        >Sand Table<span class="pill">交互样稿 · 本地演算</span>
+      </div>
+      <div class="cluster">
+        <button id="undo" aria-label="撤销" title="撤销 ⌘Z">
+          <svg viewBox="0 0 24 24">
+            <path d="M9 5 3 11l6 6M4 11h10a6 6 0 0 1 6 6v1" />
+          </svg>
+        </button>
+        <button id="redo" aria-label="重做" title="重做 ⇧⌘Z">
+          <svg viewBox="0 0 24 24">
+            <path d="m15 5 6 6-6 6m5-6H10a6 6 0 0 0-6 6v1" />
+          </svg>
+        </button>
+        <button id="reset" title="恢复初始白板">复位</button>
+        <button id="help" title="操作说明" aria-label="操作说明">
+          <svg viewBox="0 0 24 24">
+            <path d="M9.3 9a2.72 2.72 0 0 1 4 4L12 14M12 17v.1" />
+            <circle cx="12" cy="12" r="9" />
+          </svg>
+        </button>
+      </div>
+    </header>
+    <main>
+      <div class="top">
+        <div>
+          <div class="eyebrow">研究助手 &nbsp;/&nbsp; 生成一份摘要</div>
+          <h1>这一轮要等多久？</h1>
+        </div>
+        <div class="result" aria-live="polite">
+          <span id="diff"></span><span id="total">7</span><small>秒</small>
+        </div>
+      </div>
+      <section class="board" aria-label="可编辑的任务关系">
+        <div class="tools">
+          <div class="tool" role="group" aria-label="画布工具">
+            <button
+              id="move"
+              aria-pressed="true"
+              title="移动对象"
+              aria-label="移动对象"
+            >
+              <svg viewBox="0 0 24 24"><path d="m4 3 16 9-7 1.5-3 7Z" /></svg
+              >移动
+            </button>
+            <button
+              id="draw"
+              aria-pressed="false"
+              title="画线或圈选"
+              aria-label="画线或圈选"
+            >
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="m4 16 12-12a2.9 2.9 0 0 1 4 4L8 20l-5 1Zm10-10 4 4"
+                /></svg
+              >画笔
+            </button>
+          </div>
+          <div class="seg" role="group" aria-label="执行顺序">
+            <button data-order="parallel" aria-pressed="true">同时开始</button>
+            <button data-order="ab" aria-pressed="false">A → B</button>
+            <button data-order="ba" aria-pressed="false">B → A</button>
+          </div>
+        </div>
+        <svg
+          id="scene"
+          role="group"
+          aria-label="从 A 的圆点画到 B，或移动任一节点。键盘可用上方的顺序按钮。"
+          viewBox="0 0 960 314"
+        >
+          <defs>
+            <filter id="shade" x="-30%" y="-40%" width="160%" height="210%">
+              <feDropShadow
+                dx="0"
+                dy="3"
+                stdDeviation="5"
+                flood-color="#5a481a"
+                flood-opacity=".07"
+              />
+            </filter>
+            <marker
+              id="arrow"
+              viewBox="0 0 10 10"
+              refX="8"
+              refY="5"
+              markerWidth="6"
+              markerHeight="6"
+              orient="auto-start-reverse"
+            >
+              <path d="M0 0 10 5 0 10Z" fill="#94958e" />
+            </marker>
+            <marker
+              id="orange"
+              viewBox="0 0 10 10"
+              refX="8"
+              refY="5"
+              markerWidth="6"
+              markerHeight="6"
+              orient="auto-start-reverse"
+            >
+              <path d="M0 0 10 5 0 10Z" fill="#ae5a1b" />
+            </marker>
+          </defs>
+          <g id="edges"></g>
+          <g id="ink" pointer-events="none"></g>
+          <g id="nodes"></g>
+          <path id="preview" class="tentative" pointer-events="none" />
+        </svg>
+        <div class="foot">
+          <span id="hint" role="status">从 A 的圆点画到 B，试试改成串行。</span>
+          <div class="eq" id="eq"></div>
+        </div>
+      </section>
+      <div class="player">
+        <button id="play" aria-label="播放讲解"></button>
+        <div id="explain" role="status"></div>
+        <span id="clock"></span>
+      </div>
+      <section class="tracks" aria-label="任务时间轴">
+        <input
+          id="ruler"
+          type="range"
+          min="0"
+          max="7"
+          value="0"
+          step="0.1"
+          aria-label="拖动查看任一时刻"
+        />
+        <div class="labels"></div>
+        <div class="lanes"><div id="needle"></div></div>
+        <div class="ticks">
+          <span>0 秒</span><span id="half"></span><span id="end"></span>
+        </div>
+      </section>
+      <div class="bottom">
+        <span>本地演算 · 不连接模型</span
+        ><button id="see">这次提问包含什么？</button>
+      </div>
+    </main>
+    <dialog id="info">
+      <div class="head">
+        <h2></h2>
+        <button id="close" aria-label="关闭">✕</button>
+      </div>
+      <div id="info-body"></div>
+    </dialog>
+    <script>
+      "use strict";
+      const $ = (s) => document.querySelector(s),
+        $$ = (s) => [...document.querySelectorAll(s)];
+      const scene = $("#scene"),
+        port = $("#nodes"),
+        links = $("#edges"),
+        eq = $("#eq");
+      const labels = ["检索论文", "读取笔记", "生成摘要"],
+        names = ["A", "B", "C"],
+        colors = ["var(--a)", "var(--b)", "var(--c)"];
+      const def = () => ({
+        order: "parallel",
+        time: [3, 2, 4],
+        pos: null,
+        ink: [],
+        pick: -1,
+      });
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+      let model = def(),
+        past = [],
+        next = [],
+        gesture = null,
+        mode = "move",
+        time = 0,
+        playing = false,
+        raf = 0,
+        last = 0,
+        prevTotal = 7,
+        w,
+        h,
+        W,
+        H,
+        mobile;
+      const clip = (v, min, max) => Math.min(max, Math.max(min, v));
+      const snapshot = () => JSON.stringify(model);
+      const measure = () => {
+        const [a, b, c] = model.time,
+          seq = model.order !== "parallel",
+          split = seq ? a + b : Math.max(a, b);
+        return {
+          a,
+          b,
+          c,
+          seq,
+          split,
+          total: split + c,
+          start: [
+            model.order === "ba" ? b : 0,
+            model.order === "ab" ? a : 0,
+            split,
+          ],
+        };
+      };
+      function setup() {
+        mobile = window.innerWidth <= 720;
+        [W, H, w, h] = mobile ? [360, 296, 141, 84] : [960, 314, 224, 104];
+        scene.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      }
+      const original = () =>
+        mobile
+          ? [
+              [84, 65],
+              [84, 231],
+              [277, 148],
+            ]
+          : [
+              [244, 80],
+              [244, 234],
+              [704, 157],
+            ];
+      const pos = () =>
+        model.pos
+          ? model.pos.map(([x, y]) => [
+              clip(x * W, w / 2 + 8, W - w / 2 - 8),
+              clip(y * H, h / 2 + 6, H - h / 2 - 6),
+            ])
+          : original();
+      const line = (pts) =>
+        pts.length ? "M" + pts.map((p) => p.join(" ")).join(" L") : "";
+      function historyUI() {
+        $("#undo").disabled = !past.length;
+        $("#redo").disabled = !next.length;
+      }
+      function remember(s) {
+        if (s === snapshot()) return;
+        past.push(s);
+        if (past.length > 60) past.shift();
+        next = [];
+        historyUI();
+      }
+      function restore(from, to) {
+        if (!from.length || gesture) return;
+        stop();
+        to.push(snapshot());
+        prevTotal = measure().total;
+        model = JSON.parse(from.pop());
+        time = 0;
+        render();
+        message("已恢复。可以继续在图上修改。");
+      }
+      function message(text) {
+        $("#hint").textContent = text;
+      }
+      function useMode(value) {
+        mode = value;
+        scene.dataset.mode = mode;
+        for (const id of ["move", "draw"])
+          $("#" + id).setAttribute("aria-pressed", id === mode);
+        message(
+          mode === "draw"
+            ? "把 A 和 B 连起来，或圈住一步看解释。"
+            : "拖卡片排版。左右拖动秒数可改耗时。",
+        );
+      }
+      function choose(order) {
+        if (gesture || model.order === order) return;
+        const before = snapshot();
+        stop();
+        time = 0;
+        prevTotal = measure().total;
+        model.order = order;
+        model.pick = -1;
+        remember(before);
+        render();
+        message(
+          order === "parallel"
+            ? "两项都准备好，才开始生成。"
+            : "点图上的虚线，可让两项重新同时开始。",
+        );
+      }
+      function buildNodes() {
+        port.innerHTML = names
+          .map((letter, i) => {
+            const x = -w / 2 + 16,
+              y = -h / 2 + 14,
+              py = i === 0 ? h / 2 : -h / 2;
+            return `<g class="node" style="--col:${colors[i]}" data-index="${i}" tabindex="0" role="button" aria-label="${letter} ${labels[i]}，按回车解释，左右键修改秒数">
+ <rect class="plate" x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="${mobile ? 14 : 17}"/>
+ <rect x="${x}" y="${y}" width="22" height="22" rx="7" fill="${colors[i]}" opacity=".12"/>
+ <text class="letter" x="${x + 11}" y="${y + 16}" text-anchor="middle">${letter}</text>
+ <text x="${x + 31}" y="${y + 17}" class="name" style="font-size:${mobile ? 14 : 18}px">${labels[i]}</text>
+ <g class="duration"><rect x="${x - 6}" y="${y + 23}" width="52" height="${mobile ? 33 : 41}" fill="transparent"/>
+ <text x="${x}" y="${h / 2 - 16}" class="secs">${model.time[i]}</text>
+ <text x="${x + 22}" y="${h / 2 - 17}" class="unit">秒</text>
+ <path d="M${x} ${h / 2 - 10} h38" stroke="${colors[i]}" stroke-width="1.4" stroke-dasharray="2 3"/></g>
+ <text class="time" text-anchor="end" x="${w / 2 - 16}" y="${h / 2 - 17}"></text>
+ <rect class="progress" x="${-w / 2 + 13}" y="${h / 2 - 3}" rx="1.5" height="3" width="0" fill="${colors[i]}"/>
+ ${i < 2 ? `<g class="port"><circle cx="0" cy="${py}" r="16" fill="transparent"/><circle cx="0" cy="${py}" r="5" fill="${colors[i]}" class="pin" stroke="white" stroke-width="1.5"/></g>` : ""}</g>`;
+          })
+          .join("");
+      }
+      function layout() {
+        const p = pos();
+        $$(".node").forEach((n, i) =>
+          n.setAttribute("transform", `translate(${p[i].join(" ")})`),
+        );
+        let curves = "";
+        for (const i of [0, 1]) {
+          const [x, y] = p[i],
+            [z, q] = p[2],
+            direction = z >= x ? 1 : -1;
+          const a = x + (direction * w) / 2,
+            b = z - direction * (w / 2 + 4),
+            endY = q + (i === 0 ? -1 : 1) * (mobile ? 15 : 22),
+            m = (a + b) / 2;
+          const d = `M${a} ${y} C${m} ${y} ${m} ${endY} ${b} ${endY}`;
+          curves += `<path d="${d}" stroke="#aeb0a9" stroke-width="1.7" fill="none" marker-end="url(#arrow)"/>
+ <path class="flow" d="${d}" stroke="${colors[i]}" stroke-width="2.6" fill="none" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" stroke-linecap="round"/>`;
+        }
+        const [x, y] = p[0],
+          [z, q] = p[1];
+        const upper = y + h / 2,
+          lower = q - h / 2;
+        if (model.order === "parallel") {
+          curves += `<path d="M${x} ${upper + 9} L${z} ${lower - 9}" stroke="#bcbab2" stroke-dasharray="2 6" stroke-width="1.5"/>`;
+        } else {
+          const a = model.order === "ab" ? [x, upper + 5] : [z, lower - 5],
+            b = model.order === "ab" ? [z, lower - 9] : [x, upper + 9];
+          const d = line([a, b]),
+            cx = (x + z) / 2 + 19,
+            cy = (upper + lower) / 2;
+          curves += `<g id="unlink" style="cursor:pointer"><path d="${d}" stroke="transparent" stroke-width="25"/><path d="${d}" stroke="#ae5a1b" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#orange)"/><circle cx="${cx}" cy="${cy}" r="11" fill="#fff8ea" stroke="#dfc69f"/><text x="${cx}" y="${cy + 5}" text-anchor="middle" style="fill:var(--c)">×</text></g>`;
+        }
+        links.innerHTML = curves;
+      }
+      function equation() {
+        const part = (i) =>
+          `<button data-time="${i}" style="color:${colors[i]}" title="左右拖动或按方向键改耗时" aria-label="${labels[i]}耗时，左右键调整">${model.time[i]}</button>`;
+        const left = model.order === "ba" ? 1 : 0;
+        eq.innerHTML =
+          (measure().seq
+            ? part(left) + " + " + part(1 - left)
+            : "max( " + part(0) + " , " + part(1) + " )") +
+          " + " +
+          part(2) +
+          ' = <span class="ans"></span>';
+      }
+      function tracks() {
+        $(".labels").innerHTML = labels
+          .map((t, i) => `<span style="--col:${colors[i]}"><i></i>${t}</span>`)
+          .join("");
+        $(".lanes").insertAdjacentHTML(
+          "afterbegin",
+          labels
+            .map(
+              (t, i) =>
+                `<div class="lane"><div class="bar" style="--col:${colors[i]}"></div></div>`,
+            )
+            .join(""),
+        );
+      }
+      function values() {
+        const { seq, total, start } = measure();
+        const delta = total - prevTotal;
+        if (
+          $("#total").textContent !== String(total) &&
+          !reduced.matches &&
+          !gesture
+        )
+          $("#total").animate(
+            [
+              { opacity: 0.4, transform: "translateY(5px)" },
+              { opacity: 1, transform: "none" },
+            ],
+            { duration: 160 },
+          );
+        $("#total").textContent = total;
+        $("#diff").textContent =
+          delta === 0
+            ? seq
+              ? "串行"
+              : "并行"
+            : (delta > 0 ? "多等 " : "节省 ") + Math.abs(delta) + " 秒";
+        $$(".secs").forEach((n, i) => (n.textContent = model.time[i]));
+        $$("[data-time]").forEach(
+          (n) => (n.textContent = model.time[+n.dataset.time]),
+        );
+        $(".ans").textContent = total + " 秒";
+        $("#ruler").max = total;
+        $(".lanes").style.setProperty("--step", 100 / total + "%");
+        $("#half").textContent = total / 2 + " 秒";
+        $("#end").textContent = total + " 秒";
+        $$(".bar").forEach((n, i) => {
+          n.style.left = (start[i] / total) * 100 + "%";
+          n.style.width = (model.time[i] / total) * 100 + "%";
+          n.textContent = model.time[i] + "s";
+        });
+        paint();
+      }
+      function say(t = 0) {
+        const { a, b, c, seq, split, total, start } = measure();
+        const first = model.order === "ba" ? 1 : 0,
+          second = 1 - first;
+        if (model.pick !== -1) {
+          const i = model.pick,
+            n = labels[i];
+          if (i === 2)
+            return `生成摘要要等两份资料齐了才开始。第 ${split} 秒开始，第 ${total} 秒完成。`;
+          if (seq)
+            return i === first
+              ? `${n}先用 ${model.time[i]} 秒，再把结果交给下一步。`
+              : `${n}要等${labels[first]}完成，第 ${start[i]} 秒才开始。`;
+          if (a === b)
+            return "两项用时相同。只缩短一项，另一项仍决定等待时间。";
+          return model.time[i] < split
+            ? `${n}早 ${split - model.time[i]} 秒完成。继续加快这一步，摘要也不会更早开始。`
+            : `${n}最晚完成。把它缩短 ${Math.abs(a - b)} 秒后，两项就会同时完成。`;
+        }
+        if (t >= total)
+          return `共 ${total} 秒。${seq ? "前两项依次进行。去掉虚线可省 " + Math.min(a, b) + " 秒。" : "前两项重叠了 " + Math.min(a, b) + " 秒。"}`;
+        if (t >= split) return `两份资料都到了。再用 ${c} 秒生成摘要。`;
+        if (seq)
+          return t >= model.time[first]
+            ? `${labels[first]}完成。现在开始${labels[second]}，这一步用时 ${model.time[second]} 秒。`
+            : `先${labels[first]}。新连线让${labels[second]}等 ${model.time[first]} 秒再开始。`;
+        if (t >= Math.min(a, b))
+          return `${labels[a < b ? 0 : 1]}完成了，${labels[a < b ? 1 : 0]}还在继续。`;
+        return t === 0
+          ? "论文和笔记可以同时读取。点播放，看哪一步决定总用时。"
+          : `两项同时开始。等较慢的一项完成，只需要 ${split} 秒。`;
+      }
+      function paint() {
+        const { start, total } = measure();
+        $("#clock").textContent = `${time.toFixed(1)} / ${total}s`;
+        $("#ruler").value = time;
+        $("#needle").style.left = (time / total) * 100 + "%";
+        const text = say(time);
+        if ($("#explain").textContent !== text)
+          $("#explain").textContent = text;
+        const bars = $$(".bar"),
+          flows = $$(".flow");
+        $$(".node").forEach((n, i) => {
+          const r = clip((time - start[i]) / model.time[i], 0, 1);
+          n.classList.toggle(
+            "selected",
+            model.pick === i ||
+              ((time > 0 || playing) && time >= start[i] && r < 1),
+          );
+          n.querySelector(".time").textContent =
+            time === 0 && !playing
+              ? ""
+              : r === 1
+                ? "完成"
+                : time >= start[i]
+                  ? "进行中"
+                  : "等待";
+          n.querySelector(".progress").setAttribute("width", r * (w - 26));
+          bars[i].style.setProperty("--progress", r * 100 + "%");
+          if (i < 2)
+            flows[i].setAttribute(
+              "stroke-dashoffset",
+              1 -
+                (r === 1
+                  ? 1
+                  : reduced.matches
+                    ? 0
+                    : clip((r - 0.63) / 0.37, 0, 1)),
+            );
+        });
+      }
+      function render() {
+        setup();
+        buildNodes();
+        layout();
+        equation();
+        values();
+        historyUI();
+        player();
+        $("#ink").innerHTML = model.ink
+          .map(
+            (p) =>
+              `<path d="${line(p.map(([x, y]) => [x * W, y * H]))}" class="tentative" opacity=".74"/>`,
+          )
+          .join("");
+        $$("[data-order]").forEach((b) =>
+          b.setAttribute("aria-pressed", b.dataset.order === model.order),
+        );
+      }
+      function player() {
+        const label = playing
+          ? "暂停讲解"
+          : time >= measure().total
+            ? "重播讲解"
+            : reduced.matches
+              ? "下一步讲解"
+              : "播放讲解";
+        $("#play").setAttribute("aria-label", label);
+        $("#play").title = label;
+        $("#play").innerHTML =
+          `<svg viewBox="0 0 24 24"><path d="${playing ? "M6 4h4v16H6zM14 4h4v16h-4z" : "M6 3 21 12 6 21Z"}"/></svg>`;
+      }
+      function stop() {
+        cancelAnimationFrame(raf);
+        playing = false;
+        player();
+      }
+      function tick(now) {
+        if (!playing) return;
+        time = Math.min(measure().total, time + Math.max(0, now - last) / 1000);
+        last = now;
+        paint();
+        if (time >= measure().total) stop();
+        else raf = requestAnimationFrame(tick);
+      }
+      function play() {
+        if (gesture) return;
+        if (playing) return stop();
+        model.pick = -1;
+        const { start, total } = measure();
+        if (time >= total) time = 0;
+        if (reduced.matches) {
+          time =
+            start
+              .map((s, i) => s + model.time[i])
+              .sort((a, b) => a - b)
+              .find((t) => t > time) ?? 0;
+          paint();
+          player();
+          return;
+        }
+        playing = true;
+        last = performance.now();
+        player();
+        raf = requestAnimationFrame(tick);
+      }
+      function seek(t) {
+        stop();
+        time = clip(t, 0, measure().total);
+        model.pick = -1;
+        paint();
+        player();
+      }
+      $("#ruler").oninput = (e) => seek(+e.target.value);
+      $(".lanes").onpointerdown = (e) => {
+        const lanes = e.currentTarget,
+          b = lanes.getBoundingClientRect();
+        lanes.setPointerCapture(e.pointerId);
+        const update = (e) =>
+          seek(((e.clientX - b.x) / b.width) * measure().total);
+        update(e);
+        lanes.onpointermove = update;
+        lanes.onlostpointercapture = () => (lanes.onpointermove = null);
+      };
+      $("#play").onclick = play;
+      $("#undo").onclick = () => restore(past, next);
+      $("#redo").onclick = () => restore(next, past);
+      $("#reset").onclick = () => {
+        if (gesture) return;
+        stop();
+        const s = snapshot();
+        model = def();
+        remember(s);
+        time = 0;
+        prevTotal = 7;
+        render();
+        useMode("move");
+      };
+      $("#move").onclick = () => useMode("move");
+      $("#draw").onclick = () => useMode("draw");
+      $$("[data-order]").forEach(
+        (b) => (b.onclick = () => choose(b.dataset.order)),
+      );
+      function at(e) {
+        const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(
+          scene.getScreenCTM().inverse(),
+        );
+        return [clip(p.x, 0, W), clip(p.y, 0, H)];
+      }
+      function hit(p, margin = 0) {
+        const indices = pos().flatMap(([x, y], i) =>
+          Math.abs(p[0] - x) <= w / 2 + margin &&
+          Math.abs(p[1] - y) <= h / 2 + margin
+            ? [i]
+            : [],
+        );
+        return indices.length === 1 ? indices[0] : -1;
+      }
+      function inside([x, y], pts) {
+        let inLoop = false;
+        for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+          const [a, b] = pts[i],
+            [c, d] = pts[j];
+          if (b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a)
+            inLoop = !inLoop;
+        }
+        return inLoop;
+      }
+      function inspect(i) {
+        stop();
+        model.pick = i;
+        paint();
+        message(
+          i < 0
+            ? "拖动秒数，或把 A 和 B 连起来。"
+            : `正在解释 ${names[i]} · ${labels[i]}。点空白返回。`,
+        );
+      }
+      function begin(e, kind, i) {
+        if (gesture || !e.isPrimary || e.button !== 0) return;
+        stop();
+        e.preventDefault();
+        const root = e.currentTarget,
+          p = at(e);
+        gesture = {
+          root,
+          kind,
+          id: e.pointerId,
+          i,
+          from: pos(),
+          p,
+          pts: [p],
+          before: snapshot(),
+          moved: false,
+          x: e.clientX,
+          y: e.clientY,
+          t: time,
+          prev: prevTotal,
+          total: measure().total,
+          v: model.time[i],
+        };
+        root.setPointerCapture(e.pointerId);
+        if (kind === "scrub") document.body.classList.add("scrub");
+      }
+      scene.onpointerdown = (e) => {
+        const n = e.target.closest("[data-index]"),
+          i = n ? +n.dataset.index : -1;
+        if (e.target.closest("#unlink")) return choose("parallel");
+        const pin = !!e.target.closest(".port");
+        if (pin || mode === "draw" || (e.pointerType === "pen" && i < 0))
+          begin(e, "ink", pin ? i : hit(at(e), 4));
+        else if (e.target.closest(".duration")) begin(e, "scrub", i);
+        else if (n) begin(e, "move", i);
+        else if (!gesture) inspect(-1);
+      };
+      eq.onpointerdown = (e) => {
+        const b = e.target.closest("[data-time]");
+        if (b) begin(e, "scrub", +b.dataset.time);
+      };
+      function update(e) {
+        const g = gesture;
+        if (!g || e.pointerId !== g.id) return;
+        const dx = e.clientX - g.x,
+          dy = e.clientY - g.y;
+        g.moved ||= Math.hypot(dx, dy) > 3;
+        if (!g.moved) return;
+        const [x, y] = at(e);
+        if (g.kind === "ink") {
+          g.pts.push([x, y]);
+          $("#preview").setAttribute("d", line(g.pts));
+          const to = hit([x, y], 12);
+          message(
+            (g.i === 0 && to === 1) || (g.i === 1 && to === 0)
+              ? `${names[to]} 等 ${names[g.i]} 完成。总计 ${model.time.reduce((a, b) => a + b, 0)} 秒，松手试试。`
+              : "连起 A 和 B，或圈住一个步骤。",
+          );
+        } else if (g.kind === "move") {
+          const p = g.from.map((a) => a.slice());
+          p[g.i] = [
+            clip(g.from[g.i][0] + x - g.p[0], w / 2 + 8, W - w / 2 - 8),
+            clip(g.from[g.i][1] + y - g.p[1], h / 2 + 6, H - h / 2 - 6),
+          ];
+          model.pos = p.map(([x, y]) => [x / W, y / H]);
+          layout();
+          paint();
+        } else {
+          const v = clip(g.v + Math.round(dx / 12), 1, 9);
+          if (model.time[g.i] !== v) {
+            model.time[g.i] = v;
+            prevTotal = g.total;
+            time = 0;
+            model.pick = g.i;
+            values();
+            player();
+            message(
+              `${labels[g.i]}用时 ${v} 秒。${measure().seq ? "松手确定。" : "看下方时间轴的变化。"}`,
+            );
+          }
+        }
+      }
+      function cancel() {
+        if (!gesture) return;
+        const g = gesture;
+        gesture = null;
+        prevTotal = g.prev;
+        time = g.t;
+        model = JSON.parse(g.before);
+        document.body.classList.remove("scrub");
+        $("#preview").removeAttribute("d");
+        if (g.root.hasPointerCapture(g.id)) g.root.releasePointerCapture(g.id);
+        render();
+        message("已取消这次操作。");
+      }
+      function finish(e) {
+        const g = gesture;
+        if (!g || g.id !== e.pointerId) return;
+        update(e);
+        gesture = null;
+        document.body.classList.remove("scrub");
+        $("#preview").removeAttribute("d");
+        if (!g.moved) return inspect(g.i);
+        if (g.kind === "ink") {
+          const to = hit(at(e), 12);
+          if ((g.i === 0 && to === 1) || (g.i === 1 && to === 0)) {
+            const order = g.i === 0 ? "ab" : "ba";
+            if (order === model.order) message("这条关系已经存在。");
+            else choose(order);
+            return;
+          }
+          const closed =
+            Math.hypot(...g.pts.at(-1).map((a, i) => a - g.p[i])) <
+            Math.max(30, w * 0.23);
+          const circled = closed
+            ? pos().flatMap((p, i) => (inside(p, g.pts) ? [i] : []))
+            : [];
+          if (circled.length === 1) return inspect(circled[0]);
+          model.ink.push(g.pts.map(([x, y]) => [x / W, y / H]));
+          message("保留为笔迹。没有改变执行顺序。");
+        } else if (g.kind === "move") {
+          const p = pos(),
+            [x, y] = p[g.i];
+          if (
+            p.some(
+              ([a, b], j) =>
+                j !== g.i && Math.abs(a - x) < w + 3 && Math.abs(b - y) < h + 3,
+            )
+          ) {
+            model = JSON.parse(g.before);
+            message("位置重叠，已放回原处。");
+          } else message("只移动了卡片。执行顺序和总用时保持不变。");
+        } else
+          message(
+            measure().total === g.total
+              ? "总用时没变。点播放，看看时间花在哪里。"
+              : "已更新。可继续调整或撤销。",
+          );
+        remember(g.before);
+        if (g.kind === "scrub") {
+          values();
+          player();
+        } else render();
+      }
+      for (const root of [scene, eq]) {
+        root.addEventListener("pointermove", update);
+        root.addEventListener("pointerup", finish);
+        for (const name of ["pointercancel", "lostpointercapture"])
+          root.addEventListener(name, (e) => {
+            if (gesture?.id === e.pointerId) cancel();
+          });
+      }
+      document.addEventListener("keydown", (e) => {
+        if ($("#info").open) return;
+        if (e.key === "Escape") {
+          if (gesture) cancel();
+          else {
+            stop();
+            useMode("move");
+            inspect(-1);
+          }
+          return;
+        }
+        if (gesture) return;
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+          e.preventDefault();
+          e.shiftKey ? restore(next, past) : restore(past, next);
+          return;
+        }
+        const item = e.target.closest("[data-index],[data-time]");
+        if (item) {
+          const i = +(item.dataset.index ?? item.dataset.time);
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            inspect(i);
+            return;
+          }
+          if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
+            e.preventDefault();
+            stop();
+            const before = snapshot();
+            prevTotal = measure().total;
+            model.time[i] = clip(
+              model.time[i] + (e.key === "ArrowLeft" ? -1 : 1),
+              1,
+              9,
+            );
+            time = 0;
+            values();
+            player();
+            remember(before);
+            return;
+          }
+        }
+        if (e.code === "Space" && !e.target.closest("input,button")) {
+          e.preventDefault();
+          play();
+        }
+      });
+      $("#close").onclick = () => $("#info").close();
+      function info(title, paras) {
+        stop();
+        $("#info h2").textContent = title;
+        $("#info-body").replaceChildren(
+          ...paras.map((t) => {
+            const p = document.createElement("p");
+            p.textContent = t;
+            return p;
+          }),
+        );
+        $("#info").showModal();
+      }
+      $("#help").onclick = () =>
+        info("一张图，两种改法", [
+          "拖卡片只改变排版。从 A 的下圆点画到 B，B 就得等 A。反过来画会改变顺序。点虚线旁的 × 可恢复并行。",
+          "切到画笔，圈住一张卡片的中心看解释。无法确定含义的线只保留为笔迹。点一下卡片也能查看。",
+          "左右拖动卡片或算式上的数字，调整 1 到 9 秒。键盘聚焦数字后可用方向键。播放时动手就会暂停。拖动时间轴可回看。",
+          "⌘Z 或 Ctrl+Z 撤销，加 Shift 重做。Esc 取消当前手势。启用系统减少动态效果后，播放键改为逐步查看。",
+          "这是独立的交互样稿。耗时由示例给定，说明由本地规则生成。不会联网、保存你的操作或调用 AI。",
+        ]);
+      $("#see").onclick = () => {
+        const { a, b, c, split, total, seq } = measure();
+        info("提问预览", [
+          model.pick < 0
+            ? "范围为图中三个步骤。问题是这一轮要等多久，为什么？"
+            : `只解释 ${names[model.pick]} · ${labels[model.pick]}。其余两步仅作依赖背景。`,
+          `A 检索论文 ${a} 秒，B 读取笔记 ${b} 秒。${seq ? (model.order === "ab" ? "B 等待 A。" : "A 等待 B。") : "两项同时开始。"}C 生成摘要耗时 ${c} 秒，必须等 A 和 B 都完成。`,
+          `本地推演得出，第 ${split} 秒开始生成，第 ${total} 秒结束。若还要考虑排队或资源争用，需要另外给出条件。`,
+          "这只是本地预览。移动卡片、播放进度和未识别的笔迹不会被解释成新依赖。",
+        ]);
+      };
+      window.addEventListener("blur", () => {
+        cancel();
+        stop();
+      });
+      window.addEventListener("resize", () => {
+        if (mobile !== window.innerWidth <= 720) {
+          cancel();
+          stop();
+          render();
+        }
+      });
+      reduced.addEventListener("change", () => {
+        stop();
+        paint();
+      });
+      tracks();
+      render();
+    </script>
+  </body>
+</html>
