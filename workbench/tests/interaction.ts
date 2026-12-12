@@ -122,7 +122,7 @@ try {
             ref: "p" + i,
             objectId: "@n" + i,
             boardId,
-            x: 360 + (i % 4) * 245,
+            x: 360 + (i % 4) * 280,
             y: 100 + Math.floor(i / 4) * 168,
             width: 194,
             height: 116,
@@ -145,7 +145,9 @@ try {
     const moves = [];
     const startBox = await card.boundingBox();
     assert(startBox);
-    for (const dx of [72, -72, 72]) {
+    // 每轮换向，避免累加位移使相邻展示遮住选区点击目标。
+    const delta = samples.length % 2 === 0 ? 72 : -72;
+    for (const dx of [delta, -delta, delta]) {
       const before = await readPosition();
       const stats = await drag(page, card, dx);
       let saved = await readPosition();
@@ -212,7 +214,10 @@ try {
     const reloaded = await card.boundingBox();
     assert(reloaded);
     const reloadErrorPx = round(
-      Math.hypot(reloaded.x - startBox.x - 72, reloaded.y - startBox.y - 36),
+      Math.hypot(
+        reloaded.x - startBox.x - delta,
+        reloaded.y - startBox.y - delta / 2,
+      ),
     );
     const row = {
       total,
