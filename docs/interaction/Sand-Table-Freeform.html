@@ -1,0 +1,3870 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="light" />
+    <title>Sand Table · 自由白板</title>
+    <style>
+      :root {
+        --ink: #232824;
+        --gray: #687069;
+        --rule: #20261719;
+        --blue: #246ee4;
+        --glass: #fffffff5;
+        --halo: 0 3px 9px #24291808, 0 9px 30px #252e2009, 0 0 0 1px #19251012;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/1.45 -apple-system,
+          BlinkMacSystemFont,
+          "PingFang SC",
+          "Noto Sans CJK SC",
+          system-ui,
+          sans-serif;
+        overflow: hidden;
+        color: var(--ink);
+        background: #f9f9f6;
+        -webkit-font-smoothing: antialiased;
+        overscroll-behavior: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      button,
+      input,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+        background: none;
+        border: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-width: 34px;
+        min-height: 34px;
+        padding: 5px 8px;
+        border-radius: 10px;
+        white-space: nowrap;
+        transition:
+          background-color 0.14s,
+          color 0.14s;
+        touch-action: manipulation;
+      }
+      button:disabled {
+        opacity: 0.25;
+        cursor: default;
+      }
+      @media (hover: hover) {
+        button:not(:disabled):hover {
+          background-color: #233f3610;
+        }
+        .obj[data-kind="text"]:hover {
+          outline: 1px dashed #65696449;
+        }
+      }
+      button:enabled:active {
+        background-color: #20241412;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      textarea:focus-visible {
+        outline: 2px solid var(--blue);
+        outline-offset: 2px;
+      }
+      i {
+        display: block;
+        font-style: normal;
+      }
+      svg.icon {
+        display: block;
+        flex: none;
+        width: 19px;
+        height: 19px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        pointer-events: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      #surface {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        touch-action: none;
+        cursor: grab;
+        outline: 0;
+        background-image: radial-gradient(
+          circle,
+          #85877e42 0.75px,
+          transparent 0.95px
+        );
+        background-size: 22px 22px;
+        -webkit-touch-callout: none;
+      }
+      #paper {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 0;
+        height: 0;
+        transform-origin: 0 0;
+      }
+      #links,
+      #draft {
+        position: absolute;
+        top: 0;
+        left: 0;
+        overflow: visible;
+        width: 1px;
+        height: 1px;
+      }
+      #draft {
+        z-index: 4;
+        pointer-events: none;
+      }
+      #objects,
+      .layer {
+        position: absolute;
+        top: 0;
+        left: 0;
+      }
+      .obj {
+        position: absolute;
+        cursor: move;
+        --s: 1;
+        --color: #2269b6;
+        --pale: #e8eff8;
+        color: var(--ink);
+        display: flex;
+        flex-direction: column;
+        overflow: visible;
+        justify-content: center;
+      }
+      .card {
+        width: 100%;
+        height: 100%;
+        border-radius: calc(18px * var(--s));
+        display: flex;
+        flex-direction: column;
+        background: #fff;
+        box-shadow:
+          0 4px 14px #18221408,
+          0 1px 3px #18221404,
+          inset 0 0 0 1px #23281620;
+        overflow: hidden;
+        position: relative;
+      }
+      .task {
+        padding: calc(17px * var(--s)) calc(19px * var(--s));
+        justify-content: space-between;
+      }
+      .row,
+      .name,
+      .timeval,
+      .tag,
+      .begin,
+      .summary,
+      .lane,
+      .barWrap,
+      .strip,
+      .clump,
+      .dock,
+      .titlebar,
+      .tools,
+      .ctx,
+      .bubble,
+      .footer,
+      .zoom {
+        display: flex;
+        align-items: center;
+      }
+      .row {
+        justify-content: space-between;
+        gap: calc(7px * var(--s));
+      }
+      .name {
+        gap: calc(10px * var(--s));
+        min-width: 0;
+        font-weight: 600;
+        flex: 1;
+      }
+      .tag {
+        height: calc(25px * var(--s));
+        min-width: calc(25px * var(--s));
+        padding: 0 calc(4px * var(--s));
+        font: 650 calc(13px * var(--s))/1 system-ui;
+        color: var(--color);
+        background: var(--pale);
+        justify-content: center;
+        border-radius: calc(8px * var(--s));
+      }
+      [data-edit] {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        min-width: 0;
+      }
+      .one {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .timeval {
+        color: var(--color);
+        align-items: baseline;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.2;
+        gap: calc(5px * var(--s));
+      }
+      [data-sec] {
+        cursor: ew-resize;
+        font-size: calc(26px * var(--s));
+        font-weight: 520;
+        background: linear-gradient(to right, var(--color) 35%, transparent 35%)
+          left bottom/calc(4px * var(--s)) 1px repeat-x;
+      }
+      .unit,
+      .begin {
+        font-size: calc(12px * var(--s));
+        color: var(--gray);
+      }
+      .begin {
+        max-width: 61%;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .strip {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        height: calc(3px * var(--s));
+        background: var(--color);
+      }
+      .summary {
+        padding: calc(14px * var(--s)) calc(20px * var(--s));
+        background: var(--color);
+        color: white;
+        align-items: start;
+        justify-content: center;
+        gap: calc(2px * var(--s));
+        font-size: calc(13px * var(--s));
+      }
+      .summary [data-edit] {
+        opacity: 0.88;
+        max-width: 100%;
+      }
+      .summary .ans {
+        display: flex;
+        align-items: baseline;
+        gap: calc(6px * var(--s));
+        line-height: 1.1;
+      }
+      .summary strong {
+        font:
+          530 calc(40px * var(--s))/1.1 ui-rounded,
+          system-ui;
+        letter-spacing: -0.04em;
+      }
+      .note,
+      .shape,
+      .txt {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        position: relative;
+        line-height: 1.38;
+      }
+      .txt {
+        color: var(--color);
+        font-weight: 620;
+        letter-spacing: -0.033em;
+      }
+      .note {
+        background: var(--pale);
+        border-radius: calc(6px * var(--s));
+        padding: calc(17px * var(--s));
+        box-shadow:
+          0 5px 10px #2123170a,
+          inset 0 0 0 1px #312b1608;
+        justify-content: flex-start;
+      }
+      .shape {
+        background: var(--pale);
+        color: var(--color);
+        box-shadow: inset 0 0 0 calc(1.7px * var(--s)) var(--color);
+        border-radius: calc(15px * var(--s));
+        text-align: center;
+        padding: calc(10px * var(--s));
+      }
+      .shape.round {
+        border-radius: 50%;
+        padding: 10%;
+      }
+      .obj [data-edit] {
+        max-height: 100%;
+        overflow: hidden;
+      }
+      .obj.active .task {
+        box-shadow:
+          0 0 0 calc(2px * var(--s)) var(--color),
+          0 7px 17px #23251c08;
+      }
+      .obj.attach {
+        outline: 2px solid var(--blue);
+        outline-offset: 3px;
+        border-radius: 8px;
+      }
+      .chart {
+        padding: calc(14px * var(--s)) calc(21px * var(--s));
+        gap: calc(7px * var(--s));
+        background: #ffffffdb;
+        justify-content: center;
+      }
+      .chart .row {
+        font-size: calc(14px * var(--s));
+        font-weight: 600;
+      }
+      .chart .muted {
+        font-size: calc(12px * var(--s));
+        font-weight: 400;
+        color: #6e706d;
+        margin-left: auto;
+      }
+      .lane {
+        gap: calc(12px * var(--s));
+        font-size: calc(13px * var(--s));
+        flex: 1;
+        min-height: 0;
+      }
+      .lane > .one {
+        width: 21%;
+        max-width: calc(119px * var(--s));
+        display: flex;
+        align-items: center;
+        gap: calc(8px * var(--s));
+      }
+      .lane i {
+        width: calc(7px * var(--s));
+        height: calc(7px * var(--s));
+        flex: none;
+        background: var(--color);
+        border-radius: 100%;
+      }
+      .lane .one span {
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        overflow: hidden;
+      }
+      .barWrap {
+        position: relative;
+        flex: 1;
+        height: 100%;
+        max-height: calc(30px * var(--s));
+        background-image: linear-gradient(
+          90deg,
+          #27321b13 1px,
+          transparent 1px
+        );
+        background-size: var(--grid) 100%;
+      }
+      .bar {
+        position: absolute;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        background: var(--pale);
+        color: var(--color);
+        border-radius: calc(6px * var(--s));
+        font-size: calc(12px * var(--s));
+        font-weight: 550;
+        padding-left: calc(6px * var(--s));
+        cursor: ew-resize;
+        white-space: nowrap;
+        overflow: hidden;
+        min-width: 2px;
+        font-variant-numeric: tabular-nums;
+      }
+      .bar:after {
+        content: "";
+        position: absolute;
+        inset: 0 auto 0 0;
+        background: currentColor;
+        opacity: 0.17;
+        width: var(--fill);
+      }
+      .lane em {
+        position: absolute;
+        height: 130%;
+        width: 1px;
+        background: #202920c2;
+        z-index: 1;
+      }
+      .chart .alert {
+        color: #9e511b;
+        font-size: calc(14px * var(--s));
+      }
+      .obj img,
+      .obj svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+        pointer-events: none;
+      }
+      .obj img {
+        object-fit: fill;
+        border-radius: calc(6px * var(--s));
+      }
+      .arrow-hit {
+        stroke: transparent;
+        stroke-width: 18;
+        vector-effect: non-scaling-stroke;
+        cursor: move;
+        pointer-events: stroke;
+        fill: none;
+      }
+      .arrow-label {
+        cursor: move;
+        font: 500 14px var(--ui, system-ui);
+        paint-order: stroke;
+        stroke: #fafaf6;
+        stroke-width: 6px;
+        stroke-linejoin: round;
+      }
+      #bounds {
+        position: absolute;
+        outline: 1.5px solid var(--blue);
+        pointer-events: none;
+      }
+      .handle {
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        border-radius: 2.5px;
+        border: 1.5px solid var(--blue);
+        background: #fff;
+        box-shadow: 0 1px 3px #1450a320;
+        transform: translate(-50%, -50%);
+        pointer-events: auto;
+      }
+      .handle:before {
+        content: "";
+        position: absolute;
+        inset: -5px;
+      }
+      .handle.port,
+      .handle.tip {
+        border-radius: 50%;
+        border: 2px solid white;
+        box-shadow: 0 0 0 1px var(--blue);
+        width: 12px;
+        height: 12px;
+        background: var(--blue);
+        cursor: crosshair;
+      }
+      .handle.tip {
+        width: 14px;
+        height: 14px;
+      }
+      .handle.bend,
+      .handle.spin {
+        border-radius: 50%;
+        cursor: move;
+        width: 13px;
+        height: 13px;
+      }
+      .handle.spin {
+        width: 19px;
+        height: 19px;
+        display: grid;
+        place-items: center;
+        color: var(--blue);
+        cursor: grab;
+        border: 1px solid #92b5ed;
+      }
+      .handle.spin svg {
+        width: 13px;
+        height: 13px;
+      }
+      .handle:hover {
+        background-color: #d8e9ff;
+      }
+      .port:hover,
+      .tip:hover {
+        background-color: #1548bf;
+      }
+      #marquee {
+        position: absolute;
+        background: #1b6dff0b;
+        border: 1px solid #1b6dffab;
+        pointer-events: none;
+        border-radius: 3px;
+      }
+      #surface[data-tool="draw"],
+      #surface[data-tool="line"],
+      #surface[data-tool="shape"],
+      #surface[data-tool="note"],
+      #surface[data-tool="task"],
+      #surface[data-tool="box"] {
+        cursor: crosshair;
+      }
+      #surface[data-tool="text"] {
+        cursor: text;
+      }
+      #surface:not([data-tool="select"]) .obj,
+      #surface:not([data-tool="select"]) [data-sec] {
+        cursor: inherit;
+      }
+      #surface.busy,
+      .busy .obj,
+      .busy [data-sec] {
+        cursor: var(--cursor, grabbing) !important;
+      }
+      #edit {
+        position: fixed;
+        z-index: 12;
+        background: white;
+        box-shadow:
+          0 0 0 2px var(--blue),
+          0 3px 14px #212b3415;
+        border: 0;
+        outline: none;
+        border-radius: 6px;
+        resize: none;
+        padding: 5px;
+        user-select: text;
+        -webkit-user-select: text;
+        min-height: 34px;
+      }
+      .dock,
+      .titlebar,
+      .tools,
+      .ctx,
+      .bubble,
+      .zoom,
+      .menu,
+      .helpBtn {
+        background: var(--glass);
+        border: 1px solid #ffffffcf;
+        box-shadow: var(--halo);
+        border-radius: 17px;
+        padding: 5px;
+        position: fixed;
+        z-index: 5;
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+      }
+      .titlebar {
+        left: 18px;
+        top: 17px;
+      }
+      .titlebar .icon.logo {
+        width: 24px;
+        height: 24px;
+        color: #282e28;
+      }
+      #heading {
+        font-weight: 570;
+        max-width: 230px;
+        min-width: 50px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: block;
+        text-align: left;
+      }
+      #fileMenu {
+        margin-right: 1px;
+      }
+      #fileMenu svg {
+        width: 16px;
+      }
+      .part {
+        border-left: 1px solid var(--rule);
+        height: 21px;
+        margin: 0 5px;
+      }
+      .tools {
+        right: 18px;
+        top: 17px;
+        gap: 2px;
+      }
+      .tools #play {
+        background: var(--ink);
+        color: white;
+        border-radius: 12px;
+        padding: 7px 15px;
+        font-size: 13px;
+      }
+      #play svg {
+        width: 16px;
+        height: 16px;
+      }
+      #play:hover {
+        background: #3c463d;
+      }
+      .dock {
+        left: 18px;
+        top: 50%;
+        transform: translateY(-50%);
+        flex-direction: column;
+        gap: 4px;
+      }
+      .dock .part {
+        width: 24px;
+        height: 0;
+        border-left: none;
+        border-top: 1px solid var(--rule);
+        margin: 4px auto;
+      }
+      .dock button {
+        width: 41px;
+        height: 40px;
+        padding: 0;
+        position: relative;
+      }
+      .dock button svg {
+        width: 21px;
+        height: 21px;
+      }
+      .dock button[aria-pressed="true"],
+      .ctx button[aria-pressed="true"] {
+        color: #125ac2;
+        background: #e8f0fc;
+      }
+      .zoom {
+        right: 18px;
+        bottom: 17px;
+        font-size: 13px;
+      }
+      .zoom #pct {
+        font-variant-numeric: tabular-nums;
+        min-width: 56px;
+      }
+      .helpBtn {
+        bottom: 17px;
+        left: 18px;
+        border-radius: 50%;
+        height: 41px;
+        width: 41px;
+      }
+      .helpBtn svg {
+        color: #555e54;
+      }
+      .ctx {
+        gap: 2px;
+        border-radius: 14px;
+        padding: 4px;
+        font-size: 13px;
+        max-width: calc(100vw - 16px);
+        overflow: auto;
+        scrollbar-width: none;
+        z-index: 8;
+      }
+      .ctx button {
+        padding: 5px 7px;
+        min-width: 32px;
+      }
+      .ctx .icon {
+        width: 17px;
+        height: 17px;
+      }
+      .ctx .part {
+        margin: 0 2px;
+      }
+      #tone i {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        box-shadow: inset 0 0 0 1px #0001;
+        border: 2px solid white;
+        outline: 1px solid #89948b66;
+      }
+      .menu {
+        z-index: 20;
+        padding: 6px;
+        width: 220px;
+        max-height: calc(100dvh - 22px);
+        overflow: auto;
+        font-size: 13px;
+      }
+      .menu button {
+        width: 100%;
+        justify-content: flex-start;
+        gap: 10px;
+        text-align: left;
+        padding: 6px 10px;
+      }
+      .menu .group {
+        padding: 9px 11px 4px;
+        font-size: 12px;
+        color: #737971;
+      }
+      .menu kbd {
+        font: 11px system-ui;
+        margin-left: auto;
+        color: #858b84;
+      }
+      .menu hr {
+        border: 0;
+        margin: 5px 7px;
+        border-top: 1px solid var(--rule);
+      }
+      .swatches {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 5px;
+        padding: 6px;
+      }
+      .swatches button {
+        padding: 5px;
+        justify-content: center;
+      }
+      .swatches i {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+      }
+      #paletteCustom {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 12px;
+      }
+      #paletteCustom input {
+        width: 30px;
+        height: 28px;
+        border: none;
+        padding: 0;
+        background: none;
+      }
+      .bubble {
+        left: 50%;
+        bottom: 19px;
+        transform: translateX(-50%);
+        padding: 8px 15px;
+        font-size: 13px;
+        line-height: 1.55;
+        gap: 11px;
+        max-width: min(570px, calc(100vw - 525px));
+        color: #49544e;
+        border-radius: 16px;
+      }
+      #hint button {
+        min-width: 24px;
+        min-height: 24px;
+        padding: 1px;
+      }
+      #hint svg {
+        width: 15px;
+        height: 15px;
+      }
+      #toast,
+      #tooltip {
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        top: 22px;
+        background: #242824f0;
+        color: white;
+        font-size: 13px;
+        padding: 9px 15px;
+        border-radius: 13px;
+        z-index: 23;
+        pointer-events: none;
+        box-shadow: 0 2px 10px #0d160b12;
+      }
+      #tooltip {
+        font-size: 12px;
+        border-radius: 9px;
+        padding: 6px 9px;
+        white-space: nowrap;
+        transform: none;
+      }
+      #transcript {
+        white-space: pre-wrap;
+        line-height: 1.8;
+        font-size: 14px;
+        user-select: text;
+        -webkit-user-select: text;
+      }
+      dialog {
+        color: var(--ink);
+        border: 1px solid #d3dbd4;
+        border-radius: 21px;
+        max-width: min(91vw, 530px);
+        padding: 20px 22px;
+        box-shadow: 0 18px 70px #23272023;
+        background: #fff;
+      }
+      dialog::backdrop {
+        background: #222a2430;
+      }
+      h2 {
+        font-size: 20px;
+        margin: 0 0 14px;
+      }
+      #saveState {
+        font-size: 12px;
+        color: var(--gray);
+        padding: 0 9px;
+      }
+      #empty {
+        position: absolute;
+        top: 45%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        color: #778078;
+        text-align: center;
+        pointer-events: none;
+        line-height: 2;
+        white-space: nowrap;
+      }
+      #empty b {
+        display: block;
+        color: #39453d;
+        font-size: 22px;
+      }
+      @media (max-width: 950px) {
+        #saveState {
+          display: none;
+        }
+        .bubble {
+          max-width: calc(100vw - 380px);
+        }
+        #heading {
+          max-width: 170px;
+        }
+      }
+      @media (max-width: 740px), (max-height: 620px) {
+        .titlebar {
+          top: 10px;
+          left: 10px;
+          padding: 3px;
+        }
+        .titlebar button {
+          padding: 5px 6px;
+          min-width: 26px;
+        }
+        #heading {
+          max-width: calc(100vw - 258px);
+          min-width: 0;
+        }
+        .tools {
+          top: 10px;
+          right: 10px;
+          padding: 3px;
+        }
+        .tools button {
+          padding: 4px 6px;
+          min-width: 28px;
+        }
+        .tools #play {
+          padding: 5px 10px;
+        }
+        .tools #play span,
+        #saveState,
+        .titlebar .part {
+          display: none;
+        }
+        .tools .part {
+          margin: 0 2px;
+        }
+        .dock {
+          flex-direction: row;
+          top: auto;
+          left: 50%;
+          bottom: max(12px, env(safe-area-inset-bottom));
+          transform: translateX(-50%);
+          max-width: calc(100vw - 14px);
+          gap: 1px;
+          overflow: auto;
+          scrollbar-width: none;
+        }
+        .dock button {
+          height: 37px;
+          width: clamp(32px, 9.5vw, 40px);
+          min-width: clamp(32px, 9.5vw, 40px);
+          flex-shrink: 0;
+        }
+        .dock .part {
+          width: 0;
+          height: 22px;
+          border-top: none;
+          border-left: 1px solid var(--rule);
+          margin: 0 2px;
+        }
+        .dock svg {
+          width: 19px !important;
+        }
+        .helpBtn {
+          display: none;
+        }
+        .zoom {
+          right: 10px;
+          bottom: calc(max(12px, env(safe-area-inset-bottom)) + 59px);
+          padding: 2px;
+        }
+        .zoom button {
+          padding: 3px 6px;
+          min-width: 28px;
+          min-height: 30px;
+        }
+        .zoom #pct {
+          min-width: 48px;
+        }
+        .bubble {
+          max-width: calc(100vw - 22px);
+          font-size: 12px;
+          left: 11px;
+          transform: none;
+          bottom: calc(max(12px, env(safe-area-inset-bottom)) + 105px);
+          padding: 6px 10px;
+        }
+        #toast {
+          top: 62px;
+          white-space: normal;
+          width: max-content;
+          max-width: 90vw;
+        }
+        .handle {
+          width: 12px;
+          height: 12px;
+        }
+        .handle:before {
+          inset: -7px;
+        }
+        .handle.port {
+          height: 15px;
+          width: 15px;
+        }
+      }
+      @media (max-width: 360px) {
+        #heading {
+          max-width: 80px;
+        }
+        .dock button {
+          width: 30px;
+          min-width: 30px;
+        }
+        .titlebar .icon.logo {
+          width: 18px;
+        }
+        .titlebar #brand {
+          padding: 0 2px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+      #blank {
+        font-size: 13px;
+        font-weight: 500;
+      }
+      #blank svg {
+        width: 16px;
+      }
+      #saveState {
+        max-width: 98px;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      @media (max-width: 740px), (max-height: 620px) {
+        #blank span {
+          display: none;
+        }
+        #heading {
+          max-width: clamp(47px, calc(100vw - 272px), 160px);
+        }
+        .titlebar #brand {
+          min-width: 24px;
+        }
+        .handle.port::before {
+          inset: -6px;
+        }
+        .handle[data-op^="resize"]::before {
+          inset: -4px;
+        }
+      }
+      @media (max-width: 365px) {
+        #heading {
+          max-width: 42px;
+        }
+        .tools button {
+          min-width: 25px;
+          padding: 4px;
+        }
+        .tools .part {
+          margin: 0 1px;
+        }
+      }
+
+      .obj[data-kind="draw"] {
+        pointer-events: none;
+      }
+      .obj[data-kind="draw"] svg .ink-pick {
+        pointer-events: stroke;
+      }
+      .tag {
+        cursor: text;
+        max-width: 33%;
+        overflow: hidden;
+        white-space: nowrap;
+      }
+      [data-kind="task"] .name [data-edit] {
+        min-width: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="surface"
+      data-tool="select"
+      tabindex="0"
+      role="region"
+      aria-label="自由白板。双击空白可写字，拖空白平移，滚轮或双指缩放。"
+    >
+      <div id="empty" hidden>
+        <b>从哪里开始都可以</b>双击写字，或选一种工具在这里画。
+      </div>
+      <div id="paper">
+        <svg id="links"></svg>
+        <div id="objects"></div>
+        <svg id="draft"></svg>
+      </div>
+      <div id="decor" class="layer"></div>
+      <div id="marquee" hidden></div>
+    </div>
+    <div class="titlebar">
+      <button id="brand" aria-label="白板菜单">
+        <svg viewBox="0 0 28 28" class="icon logo">
+          <path d="M14 2 26 8 14 14 2 8Z" fill="currentColor" stroke="none" />
+          <path d="M2 14 14 20 26 14 M2 20 14 26 26 20" stroke-width="2.4" />
+        </svg>
+      </button>
+      <div class="part"></div>
+      <button id="heading" aria-label="修改白板名称"></button
+      ><button id="fileMenu" aria-label="白板菜单"></button>
+      <span id="saveState"></span>
+    </div>
+    <div class="tools" id="top"></div>
+    <div class="dock" id="dock" role="toolbar" aria-label="白板工具"></div>
+    <div class="ctx" id="ctx" hidden></div>
+    <div class="zoom" id="zoom"></div>
+    <button id="help" class="helpBtn" aria-label="操作说明"></button>
+    <div class="bubble" id="hint" hidden>
+      <span id="status" role="status"></span
+      ><button id="dismiss" aria-label="收起提示"></button>
+    </div>
+    <div class="menu" id="menu" hidden></div>
+    <div id="toast" hidden role="status"></div>
+    <div id="tooltip" hidden></div>
+    <textarea id="edit" hidden rows="1" aria-label="编辑内容"></textarea>
+    <input
+      type="file"
+      id="imageFile"
+      accept="image/png,image/jpeg,image/webp,image/gif"
+      hidden
+    />
+    <input type="file" id="boardFile" accept="application/json,.json" hidden />
+    <dialog id="info">
+      <div class="row">
+        <h2></h2>
+        <button id="close" aria-label="关闭"></button>
+      </div>
+      <div id="transcript"></div>
+    </dialog>
+    <script>
+      "use strict";
+      const $ = (s) => document.querySelector(s),
+        all = (s) => Array.from(document.querySelectorAll(s)),
+        E = (id) => document.getElementById(id);
+      const surface = E("surface"),
+        paper = E("paper"),
+        ctx = E("ctx"),
+        menu = E("menu"),
+        edit = E("edit"),
+        decor = E("decor"),
+        draft = E("draft");
+      const paths = {
+        select: "m5 3 15 10-7 1-4 7Z",
+        box: "M4 9V4h5 M15 4h5v5 M20 15v5h-5M9 20H4v-5",
+        hand: "M8 12V5a1.5 1.5 0 0 1 3 0v6-8a1.5 1.5 0 0 1 3 0v8-6a1.5 1.5 0 1 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-7 7c-3 0-5-1-7-4l-3-5a1.6 1.6 0 0 1 2.5-2L8 14Z",
+        draw: "M4 16 17 3l4 4-13 13-5 1Zm10-10 4 4M4 16l4 4",
+        line: "M4 20 20 4M8 4h12v12",
+        shape: "M7 4h10q3 0 3 3v10q0 3-3 3H7q-3 0-3-3V7q0-3 3-3Z",
+        note: "M5 3h14q2 0 2 2v9l-7 7H5q-2 0-2-2V5q0-2 2-2Zm9 18v-5q0-2 2-2h5",
+        text: "M5 8V4h14v4M12 4v16M8 20h8",
+        task: "M21 13a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 8v5l3 2M10 1h4M19 6l2-2",
+        image:
+          "M4 3h16q1 0 1 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 1-2ZM3 17l6-6 5 5 3-3 4 4M16 9a1.6 1.6 0 1 1 0-3.2A1.6 1.6 0 1 1 16 9Z",
+        undo: "M9 5 3 11l6 6M4 11h10a6 6 0 0 1 6 6v1",
+        redo: "m15 5 6 6-6 6m5-6H10a6 6 0 0 0-6 6v1",
+        more: "M5 12a.7.7 0 1 1 0-.1M12 12a.7.7 0 1 1 0-.1M19 12a.7.7 0 1 1 0-.1",
+        plus: "M4 12h16M12 4v16",
+        minus: "M4 12h16",
+        down: "m6 9 6 6 6-6",
+        play: "M6 3 21 12 6 21Z",
+        pause: "M8 5v14M16 5v14",
+        fit: "M3 9V5q0-2 2-2h4m6 0h4q2 0 2 2v4m0 6v4q0 2-2 2h-4m-6 0H5q-2 0-2-2v-4M8 9h8v6H8Z",
+        close: "M5 5l14 14M19 5 5 19",
+        help: "M9.3 9a2.72 2.72 0 0 1 4 4L12 14M12 17v.1M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Z",
+        reverse: "M3 7h18l-5-5M21 17H3l5 5",
+        wide: "M4 7h16M4 12h12M4 17h8",
+        duplicate: "M9 9h12v12H9zM15 6V3H3v12h3",
+        delete: "M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7",
+        save: "M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5",
+        load: "M12 15V3M7 8l5-5 5 5M4 16v5h16v-5",
+        chart: "M3 20h18M6 15v-4M12 15V4M18 15V8",
+        result: "M5 9h14M5 15h14",
+        spin: "M4 11a8 8 0 1 1 2 7M4 4v7h7",
+        front: "M12 4v16m-6-10 6-6 6 6",
+        back: "M12 20V4m-6 10 6 6 6-6",
+        list: "M4 6h16M4 12h16M4 18h11",
+        layers: "M2 8l10-5 10 5-10 5ZM2 12l10 5 10-5M2 16l10 5 10-5",
+        curve: "M3 19C12 19 12 5 21 5M16 2l5 3-3 5",
+        round: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Z",
+      };
+      const icon = (name) =>
+        `<svg class="icon" viewBox="0 0 24 24"><path d="${paths[name] || paths.more}"/></svg>`;
+      const esc = (s) =>
+        String(s ?? "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+      const sep = '<i class="part"></i>';
+      const btn = (id, title, ico = id, label = "") =>
+        `<button id="${id}" data-act="${id}" aria-label="${esc(title)}" data-tip="${esc(title)}">${ico ? icon(ico) : ""}${label ? `<span>${esc(label)}</span>` : ""}</button>`;
+      const controls = [
+        ["select", "选择与移动  V"],
+        ["box", "框选多个对象  M"],
+        ["draw", "画笔  P"],
+        ["line", "箭头  L"],
+        ["text", "文字  T"],
+        ["shape", "图形  R"],
+        ["note", "便签  N"],
+        ["task", "计时任务  K"],
+        ["plus", "插入更多"],
+      ];
+      E("dock").innerHTML = controls
+        .map(
+          ([key, name], i) => ([2, 8].includes(i) ? sep : "") + btn(key, name),
+        )
+        .join("");
+      E("top").innerHTML =
+        btn("blank", "新建空白板，可撤销", "plus", "空白板") +
+        sep +
+        btn("undo", "撤销  ⌘Z") +
+        btn("redo", "重做  ⇧⌘Z") +
+        sep +
+        btn("play", "按依赖顺序播放", "play", "演示");
+      E("zoom").innerHTML =
+        btn("minus", "缩小") +
+        btn("pct", "恢复 100%", "", "100%") +
+        btn("plusZoom", "放大", "plus") +
+        sep +
+        btn("fit", "查看全板  1");
+      for (const name of ["fileMenu", "close", "dismiss", "help"])
+        E(name).innerHTML = icon(
+          name === "fileMenu" ? "down" : name === "help" ? "help" : "close",
+        );
+      const palette = [
+        "#252d29",
+        "#2269b6",
+        "#07826d",
+        "#ad5c20",
+        "#7857b6",
+        "#c13e68",
+        "#6c757e",
+        "#c18c1b",
+      ];
+      const clip = (n, min, max) => Math.max(min, Math.min(max, n));
+      const round = (n) => Math.round(n * 100) / 100;
+      const len = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+      const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+      const clone = (v) => JSON.parse(JSON.stringify(v));
+      const uid = () =>
+        crypto.randomUUID?.() ||
+        "n" + Date.now().toString(36) + Math.random().toString(36).slice(2);
+      const point = (x, y) => ({ x, y }),
+        plus = (a, b) => point(a.x + b.x, a.y + b.y),
+        sub = (a, b) => point(a.x - b.x, a.y - b.y),
+        times = (p, s) => point(p.x * s, p.y * s);
+      const center = (n) => point(n.x + n.w / 2, n.y + n.h / 2);
+      const rot = (p, d) => {
+        let t = (d * Math.PI) / 180,
+          c = Math.cos(t),
+          s = Math.sin(t);
+        return point(p.x * c - p.y * s, p.y * c + p.x * s);
+      };
+      const around = (p, o, d) => plus(o, rot(sub(p, o), d));
+      const dims = {
+        task: [224, 110],
+        text: [218, 52],
+        shape: [176, 108],
+        note: [210, 160],
+        image: [260, 180],
+        draw: [1, 1],
+        chart: [550, 178],
+        result: [210, 110],
+      };
+      const STORAGE = "sand-table.freeform.1",
+        compact = () => innerWidth <= 740 || innerHeight <= 620;
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+
+      function node(kind, x, y, text = "", props = {}) {
+        const [w, h] = dims[kind];
+        return {
+          id: uid(),
+          kind,
+          x,
+          y,
+          w,
+          h,
+          angle: 0,
+          text,
+          color: palette[0],
+          sec: 3,
+          size: kind === "text" ? 30 : 18,
+          ...props,
+        };
+      }
+      function edge(a, b, props = {}) {
+        return {
+          id: uid(),
+          kind: "edge",
+          a,
+          b,
+          bend: point(0, 0),
+          text: "",
+          color: "#728077",
+          width: 1.8,
+          tip: "end",
+          ...props,
+        };
+      }
+      const tied = (n, side = "auto") => ({ id: n.id, side });
+      function empty() {
+        return { schema: 1, title: "未命名白板", objects: [], edges: [] };
+      }
+      function sample() {
+        const d = empty();
+        d.title = "研究助手";
+        const mobile = innerWidth < 650;
+        const task = (name, i, x, y, sec) =>
+          node("task", x, y, name, {
+            sec,
+            color: palette[i + 1],
+            w: mobile ? 164 : 224,
+            h: mobile ? 100 : 110,
+          });
+        const title = node("text", 0, 0, "生成一份摘要要多久？", {
+          size: mobile ? 25 : 35,
+          w: mobile ? 380 : 670,
+          h: 54,
+        });
+        const a = task("检索论文", 0, 0, mobile ? 89 : 106, 3);
+        const b = task("读取笔记", 1, mobile ? 216 : 0, mobile ? 89 : 286, 2);
+        const c = task("生成摘要", 2, mobile ? 0 : 358, mobile ? 279 : 196, 4);
+        const out = node(
+          "result",
+          mobile ? 216 : 716,
+          mobile ? 279 : 196,
+          "总用时",
+          { w: mobile ? 164 : 213, h: mobile ? 100 : 110 },
+        );
+        const chart = node("chart", 0, mobile ? 444 : 454, "时间轴", {
+          w: mobile ? 380 : 929,
+          h: mobile ? 162 : 172,
+        });
+        d.objects.push(title, a, b, c, out, chart);
+        const flow = (from, to, sa, sb) => edge(tied(from, sa), tied(to, sb));
+        d.edges.push(
+          flow(a, c, mobile ? "s" : "e", mobile ? "n" : "w"),
+          flow(b, c, mobile ? "s" : "e", mobile ? "n" : "w"),
+          flow(c, out, "e", "w"),
+        );
+        return d;
+      }
+      let doc = sample(),
+        camera = { x: 0, y: 0, z: 1 },
+        selection = [],
+        mode = "select",
+        historyBack = [],
+        historyForward = [],
+        grab = null,
+        editing = null,
+        space = false,
+        hover = null,
+        focusCapture = null;
+      let analysis,
+        localTime = 0,
+        playing = false,
+        showTime = false,
+        raf = 0,
+        last = 0,
+        saveTimer = 0,
+        toastTimer = 0,
+        helpTimer = 0,
+        tipTimer = 0,
+        clipData = null,
+        tint = palette[0],
+        stroke = 3,
+        dirty = false;
+      const pointers = new Map();
+      const item = (id) =>
+        doc.objects.find((n) => n.id === id) ||
+        doc.edges.find((e) => e.id === id);
+      const current = () => selection.map(item).filter(Boolean);
+      const objects = () => current().filter((n) => n.kind !== "edge");
+      const selected = () =>
+        selection.length === 1 ? item(selection[0]) : null;
+      const world = (p) => times(sub(p, camera), 1 / camera.z),
+        screen = (p) => plus(camera, times(p, camera.z));
+      const mouse = (e) => point(e.clientX, e.clientY);
+      const cursorPoint = () =>
+        world(point(innerWidth / 2, innerHeight * 0.49));
+      const display = (n) =>
+        n.text?.trim() ||
+        {
+          task: "未命名任务",
+          note: "便签",
+          text: "文字",
+          shape: "图形",
+          draw: "笔迹",
+          image: "图片",
+          chart: "时间轴",
+          result: "总用时",
+          edge: "箭头",
+        }[n.kind];
+      function toast(text) {
+        clearTimeout(toastTimer);
+        E("toast").textContent = text;
+        E("toast").hidden = false;
+        toastTimer = setTimeout(() => (E("toast").hidden = true), 2150);
+      }
+      function hint(text, ms = 0) {
+        clearTimeout(helpTimer);
+        E("hint").hidden = !text;
+        E("status").textContent = text;
+        if (ms)
+          helpTimer = setTimeout(() => {
+            if (!playing) E("hint").hidden = true;
+          }, ms);
+      }
+      function details(title, content) {
+        stop();
+        $("#info h2").textContent = title;
+        E("transcript").textContent = content;
+        E("info").showModal();
+      }
+      function describe() {
+        const answers = analysis.tasks.map((n, i) => {
+          const deps = analysis.deps.get(n.id).map((id) => display(item(id)));
+          return `${i + 1}. ${display(n)} · ${n.sec} 秒。${deps.length ? "等「" + deps.join("、") + "」完成。" : "无前置任务。"}`;
+        });
+        return [
+          doc.title,
+          "",
+          ...answers,
+          analysis.explanation,
+          "",
+          ...doc.edges.map(
+            (e) =>
+              `${e.a.id ? display(item(e.a.id)) : "自由端"} ${e.tip === "end" ? "→" : e.tip === "both" ? "↔" : "—"} ${e.b.id ? display(item(e.b.id)) : "自由端"}${e.text ? " · " + e.text : ""}`,
+          ),
+          "",
+          "只计算任务之间带方向的连接。双向依赖成环时暂停计算。位置和普通线条不改变用时。",
+          "本页使用本地规则，不会把内容发给模型。",
+        ].join("\n");
+      }
+      function calculate() {
+        const tasks = doc.objects.filter((n) => n.kind === "task"),
+          deps = new Map(tasks.map((n) => [n.id, []])),
+          out = new Map(tasks.map((n) => [n.id, []]));
+        const attach = (a, b) => {
+          if (deps.has(a) && deps.has(b) && !deps.get(b).includes(a)) {
+            deps.get(b).push(a);
+            out.get(a).push(b);
+          }
+        };
+        for (const e of doc.edges) {
+          if (e.tip !== "none") attach(e.a.id, e.b.id);
+          if (e.tip === "both") attach(e.b.id, e.a.id);
+        }
+        const indegree = new Map(
+            tasks.map((n) => [n.id, deps.get(n.id).length]),
+          ),
+          starts = new Map(),
+          ends = new Map(),
+          byId = new Map(tasks.map((n) => [n.id, n]));
+        const queue = tasks.filter((n) => !indegree.get(n.id));
+        let total = 0;
+        for (let j = 0; j < queue.length; j++) {
+          const n = queue[j];
+          let start = 0;
+          for (const id of deps.get(n.id))
+            start = Math.max(start, ends.get(id));
+          starts.set(n.id, start);
+          ends.set(n.id, round(start + n.sec));
+          total = Math.max(total, ends.get(n.id));
+          for (const id of out.get(n.id)) {
+            indegree.set(id, indegree.get(id) - 1);
+            if (!indegree.get(id)) queue.push(byId.get(id));
+          }
+        }
+        const cycle = queue.length !== tasks.length;
+        const explanation = cycle
+          ? "有任务互相等待。试试反转箭头，或把它改成普通线。"
+          : tasks.length
+            ? `全部完成需要 ${total} 秒。没有依赖的任务可同时开始。`
+            : "插入计时任务后，可以按连线演示。";
+        const steps = [
+          ...new Set([0, ...starts.values(), ...ends.values()]),
+        ].sort((a, b) => a - b);
+        return { tasks, deps, starts, ends, total, cycle, explanation, steps };
+      }
+      function traceOut(n) {
+        const ids = doc.edges
+          .filter(
+            (e) =>
+              e.b.id === n.id && e.tip !== "none" && analysis.ends.has(e.a.id),
+          )
+          .map((e) => e.a.id);
+        return ids.length
+          ? Math.max(...ids.map((id) => analysis.ends.get(id)))
+          : analysis.total;
+      }
+      function snapshot() {
+        return { doc: clone(doc), selection: [...selection] };
+      }
+      let saveStatus = "本机草稿";
+      function save() {
+        clearTimeout(saveTimer);
+        try {
+          localStorage.setItem(
+            STORAGE,
+            JSON.stringify({ doc, camera, vw: innerWidth, vh: innerHeight }),
+          );
+          dirty = false;
+          E("saveState").textContent = saveStatus = "已存本机";
+        } catch {
+          E("saveState").textContent = saveStatus = "请导出备份";
+          if (dirty) toast("本机存储不可用。请从左上角菜单导出文件。");
+          dirty = false;
+        }
+      }
+      function saveSoon() {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(save, 230);
+      }
+      function remember(before, reset = true) {
+        if (!before || JSON.stringify(before.doc) === JSON.stringify(doc)) {
+          render();
+          return;
+        }
+        historyBack.push(before);
+        if (historyBack.length > 65) historyBack.shift();
+        historyForward = [];
+        if (reset) stop(true);
+        else stop();
+        dirty = true;
+        saveSoon();
+        render();
+      }
+      function change(fn, reset = true) {
+        const s = snapshot();
+        fn();
+        remember(s, reset);
+      }
+      function restore(from, to) {
+        if (!from.length || grab) return;
+        stop(true);
+        const s = from.pop();
+        const prev = snapshot();
+        if (s.camera) {
+          prev.camera = { ...camera };
+          camera = s.camera;
+          view();
+        }
+        to.push(prev);
+        doc = s.doc;
+        selection = s.selection;
+        render();
+        saveSoon();
+      }
+      function setMode(name) {
+        mode = name;
+        surface.dataset.tool = name;
+        hover = null;
+        all("#dock button").forEach((b) =>
+          b.setAttribute("aria-pressed", b.id === name),
+        );
+        const usage = {
+          box: "拖出范围可以同时选中多个对象。",
+          line: "从任意位置拖一条箭头。两端都可以再改。",
+          draw: "直接画。按 Esc 返回选择，笔迹可以再移动和缩放。",
+          text: "点一下写字，或拖出一块文字区域。",
+          note: "点一下放置便签，或拖出想要的大小。",
+          shape: "拖出一个图形。双击可写字。",
+          task: "点一下放置任务。任务之间的箭头决定先后顺序。",
+          result: "点一下放置用时结果。",
+          chart: "点一下放置时间轴。",
+          hand: "拖动平移视野，或双指缩放。",
+        };
+        if (name !== "select") {
+          selection = [];
+          stop(true);
+          hint(usage[name]);
+        } else hint("");
+        render();
+      }
+      function choose(ids) {
+        selection = [...new Set(ids.filter((id) => item(id)))];
+        render();
+      }
+      function splitColor(color, amount = 0.12) {
+        const rgb = [1, 3, 5].map((i) =>
+          Math.round(
+            255 * (1 - amount) + parseInt(color.slice(i, i + 2), 16) * amount,
+          ),
+        );
+        return "rgb(" + rgb.join(",") + ")";
+      }
+      function style(n) {
+        return `--color:${n.color};--pale:${splitColor(n.color, n.kind === "note" ? 0.2 : 0.125)}`;
+      }
+      function cornerPoints(n) {
+        const c = center(n);
+        return [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+          [0, 1],
+        ].map(([i, j]) =>
+          around(point(n.x + n.w * i, n.y + n.h * j), c, n.angle),
+        );
+      }
+      function extent(points) {
+        let minX = Infinity,
+          minY = Infinity,
+          maxX = -Infinity,
+          maxY = -Infinity;
+        for (const p of points) {
+          minX = Math.min(p.x, minX);
+          minY = Math.min(p.y, minY);
+          maxX = Math.max(p.x, maxX);
+          maxY = Math.max(p.y, maxY);
+        }
+        return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+      }
+      function bounding(list) {
+        const pts = list.flatMap((n) =>
+          n.kind === "edge" ? route(n).points : cornerPoints(n),
+        );
+        return pts.length ? extent(pts) : null;
+      }
+      const dirs = {
+        n: point(0, -1),
+        e: point(1, 0),
+        s: point(0, 1),
+        w: point(-1, 0),
+      };
+      function centerOf(a) {
+        return a.id ? center(item(a.id)) : point(a.x, a.y);
+      }
+      function sidePort(n, side) {
+        const d = dirs[side],
+          c = center(n);
+        return plus(c, rot(point((n.w * d.x) / 2, (n.h * d.y) / 2), n.angle));
+      }
+      function endpoint(a, toward) {
+        if (!a.id) return { p: point(a.x, a.y), dir: point(0, 0) };
+        const n = item(a.id),
+          c = center(n),
+          v = rot(sub(toward, c), -n.angle);
+        const side = dirs[a.side]
+          ? a.side
+          : Math.abs(v.x) / n.w > Math.abs(v.y) / n.h
+            ? v.x >= 0
+              ? "e"
+              : "w"
+            : v.y >= 0
+              ? "s"
+              : "n";
+        return { p: sidePort(n, side), dir: rot(dirs[side], n.angle) };
+      }
+      function route(e) {
+        const A = endpoint(e.a, centerOf(e.b)),
+          B = endpoint(e.b, centerOf(e.a));
+        const a = A.p,
+          b = B.p,
+          r = clip(len(a, b) * 0.41, 18, 165),
+          man = !!e.manual;
+        let c = man
+          ? plus(plus(a, times(sub(b, a), 1 / 3)), times(e.bend, 4 / 3))
+          : plus(a, times(A.dir, r));
+        let d = man
+          ? plus(plus(a, times(sub(b, a), 2 / 3)), times(e.bend, 4 / 3))
+          : plus(b, times(B.dir, r));
+        if (e.a.id && e.a.id === e.b.id && !man) {
+          c = plus(a, point(85, 100));
+          d = plus(b, point(-85, 100));
+        }
+        const m = plus(times(plus(a, b), 0.125), times(plus(c, d), 0.375));
+        const endDir = len(b, d) > 0.001 ? sub(b, d) : sub(b, a);
+        const startDir = len(a, c) > 0.001 ? sub(a, c) : sub(a, b);
+        return {
+          a,
+          b,
+          c,
+          d,
+          m,
+          points: [a, m, b],
+          endDir,
+          startDir,
+          path: `M${a.x} ${a.y} C${c.x} ${c.y} ${d.x} ${d.y} ${b.x} ${b.y}`,
+        };
+      }
+      let previousZoom;
+      function view() {
+        const { x, y, z } = camera;
+        if (z !== previousZoom) {
+          previousZoom = z;
+          for (const n of doc.objects) {
+            if (n.kind === "draw" && elements.get(n.id)) {
+              const el = elements.get(n.id);
+              el._key = body(n);
+              el.innerHTML = el._key;
+            }
+          }
+        }
+        paper.style.transform = `translate(${x}px,${y}px) scale(${z})`;
+        let spacing = 22 * z;
+        while (spacing < 13) spacing *= 2;
+        while (spacing > 32) spacing /= 2;
+        surface.style.backgroundPosition = `${x - spacing / 2}px ${y - spacing / 2}px`;
+        surface.style.backgroundSize = `${spacing}px ${spacing}px`;
+        E("pct").textContent = round(z * 100).toFixed(z < 0.1 ? 1 : 0) + "%";
+      }
+      function zoomAt(
+        z,
+        p = point(innerWidth / 2, innerHeight / 2),
+        anchor = world(p),
+      ) {
+        const s = clip(z, 0.02, 32);
+        camera = { ...sub(p, times(anchor, s)), z: s };
+        view();
+        decorate();
+        saveSoon();
+      }
+      function fit(list = [...doc.objects, ...doc.edges]) {
+        const b = bounding(list),
+          small = compact();
+        if (!b) {
+          camera = { x: innerWidth / 2, y: innerHeight / 2, z: 1 };
+          view();
+          decorate();
+          saveSoon();
+          return;
+        }
+        const top = small ? 78 : 99,
+          bottom = small ? 137 : 101,
+          left = small ? 32 : 108,
+          right = small ? 32 : 74;
+        const aw = Math.max(100, innerWidth - left - right),
+          ah = Math.max(100, innerHeight - top - bottom);
+        const z = clip(
+          Math.min(aw / Math.max(1, b.w), ah / Math.max(1, b.h)),
+          0.02,
+          1.5,
+        );
+        camera = {
+          x: left + aw / 2 - (b.x + b.w / 2) * z,
+          y: top + ah / 2 - (b.y + b.h / 2) * z,
+          z,
+        };
+        view();
+        decorate();
+        saveSoon();
+      }
+      function cycleNames() {
+        const seen = new Set(),
+          path = [],
+          active = new Set();
+        function visit(id) {
+          if (active.has(id)) return path.slice(path.indexOf(id));
+          if (seen.has(id)) return;
+          seen.add(id);
+          active.add(id);
+          path.push(id);
+          for (const d of analysis.deps.get(id)) {
+            const v = visit(d);
+            if (v) return v;
+          }
+          active.delete(id);
+          path.pop();
+        }
+        for (const n of analysis.tasks) {
+          const v = visit(n.id);
+          if (v) return v.map((id) => display(item(id))).join("、");
+        }
+        return "";
+      }
+      const label = (n, co = "") =>
+        `<span data-edit="${n.id}" class="${co}">${esc(n.text)}</span>`;
+      const progress = (n) =>
+        showTime && !analysis.cycle
+          ? clip((localTime - analysis.starts.get(n.id)) / n.sec, 0, 1)
+          : 0;
+      function tagOf(n) {
+        const i = analysis.tasks.indexOf(n);
+        return n.tag ?? (i < 26 ? String.fromCharCode(65 + i) : String(i + 1));
+      }
+      function body(n) {
+        const k = n.kind;
+        if (k === "image")
+          return `<img alt="${esc(n.text)}" src="${esc(n.src)}" draggable="false">`;
+        if (k === "draw") {
+          const d = "M" + n.points.map((p) => p.join(" ")).join(" L");
+          const weight = n.weight * camera.z;
+          return `<svg viewBox="0 0 1 1" preserveAspectRatio="none" style="overflow:visible"><path d="${d}" class="ink-pick" fill="none" stroke="transparent" stroke-width="${Math.max(weight, 16)}" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path fill="none" stroke="${n.color}" stroke-width="${weight}" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round" d="${d}"/></svg>`;
+        }
+        if (k === "task") {
+          const start = analysis.starts.get(n.id),
+            done = progress(n);
+          let msg = analysis.cycle
+            ? start == null
+              ? "等待中"
+              : ""
+            : showTime
+              ? done === 1
+                ? "已完成"
+                : localTime >= start
+                  ? "进行中"
+                  : "等待"
+              : start > 0
+                ? `第 ${start} 秒开始`
+                : "";
+          return `<div class="card task"><div class="row"><div class="name">${tagOf(n) ? `<span class="tag" data-tag="${n.id}" data-tip="双击修改标记">${esc(tagOf(n))}</span>` : ""}${label(n, "one")}</div></div>
+ <div class="row"><div class="timeval"><span data-sec="${n.id}" data-tip="左右拖动改变用时，双击输入">${n.sec}</span><span class="unit">秒</span></div><div class="begin">${msg}</div></div>
+ <i class="strip" style="width:${done * 100}%;"></i></div>`;
+        }
+        if (k === "result")
+          return `<div class="card summary">${label(n, "one")}<div class="ans">${analysis.cycle ? "有循环" : analysis.tasks.length ? `<strong>${traceOut(n)}</strong>秒` : "等待任务"}</div></div>`;
+        if (k === "chart") {
+          const { tasks, total, cycle, starts } = analysis;
+          return `<div class="card chart"><div class="row">${label(n, "one")}<span class="muted">${total && !cycle ? `0 — ${total} 秒` : ""}</span></div>${
+            cycle || !tasks.length
+              ? `<div class="alert">${cycle ? esc(cycleNames()) + " 形成循环。选中箭头可反转方向。" : "放一张计时任务，时间轴会跟着出现。"}</div>`
+              : tasks
+                  .map(
+                    (t) =>
+                      `<div class="lane" style="${style(t)}"><div class="one"><i></i>${label(t, "one")}</div><div class="barWrap" style="--grid:${100 / Math.min(20, Math.max(total, 1))}%"><div class="bar" data-sec="${t.id}" data-tip="拖动调整这个任务的用时" style="left:${(starts.get(t.id) / total) * 100}%;width:${(t.sec / total) * 100}%;--fill:${progress(t) * 100}%">${t.sec} s</div>${showTime ? `<em style="left:${(localTime / total) * 100}%"></em>` : ""}</div></div>`,
+                  )
+                  .join("")
+          }</div>`;
+        }
+        return `<div class="${k === "text" ? "txt" : k} ${n.round ? "round" : ""}">${label(n)}</div>`;
+      }
+      function sizeOf(n) {
+        if (n.kind === "chart")
+          return Math.min(
+            n.h / (65 + Math.max(1, analysis.tasks.length) * 34),
+            n.w / Math.min(470, n.w >= 300 ? 365 : 290),
+          );
+        if (n.kind === "task" || n.kind === "result")
+          return Math.min(n.h / 110, n.w / 193);
+        return 1;
+      }
+      const elements = new Map();
+      function nodes() {
+        const active = new Set();
+        let z = 0;
+        for (const n of doc.objects) {
+          active.add(n.id);
+          let el = elements.get(n.id);
+          if (!el) {
+            el = document.createElement("div");
+            el.dataset.id = n.id;
+            elements.set(n.id, el);
+            E("objects").append(el);
+          }
+          const scale = sizeOf(n);
+          el.dataset.kind = n.kind;
+          el.className =
+            "obj" +
+            (grab?.attach === n.id ? " attach" : "") +
+            (showTime &&
+            !analysis.cycle &&
+            n.kind === "task" &&
+            localTime >= analysis.starts.get(n.id) &&
+            progress(n) < 1
+              ? " active"
+              : "");
+          el.style.cssText = `left:${n.x}px;top:${n.y}px;width:${n.w}px;height:${n.h}px;transform:rotate(${n.angle}deg);--s:${scale};font-size:${n.size * scale}px;z-index:${++z};${style(n)}`;
+          const key = body(n);
+          if (el._key !== key) {
+            el.innerHTML = key;
+            el._key = key;
+          }
+        }
+        for (const [id, el] of elements)
+          if (!active.has(id)) {
+            el.remove();
+            elements.delete(id);
+          }
+      }
+      function arrowHead(p, dir, width, color) {
+        const a = (Math.atan2(dir.y, dir.x) * 180) / Math.PI,
+          s = 9 + width * 1.25;
+        return `<path d="M0 0 L-${s} -${s * 0.43} L-${s * 0.8} 0 L-${s} ${s * 0.43}Z" fill="${color}" transform="translate(${p.x} ${p.y}) rotate(${a})"/>`;
+      }
+      function wires() {
+        E("links").innerHTML = doc.edges
+          .map((e) => {
+            const q = route(e),
+              sel = selection.includes(e.id),
+              color = sel ? "#246ee4" : e.color;
+            const active =
+              showTime &&
+              !analysis.cycle &&
+              analysis.ends.get(e.a.id) <= localTime &&
+              e.tip !== "none";
+            const stroke = active && !sel ? item(e.a.id).color : color;
+            return `<g data-id="${e.id}"><path d="${q.path}" class="arrow-hit"/>
+ <path d="${q.path}" stroke="${stroke}" stroke-width="${e.width + (sel ? 0.8 : 0)}" fill="none" stroke-linecap="round" pointer-events="none" ${e.dash ? 'stroke-dasharray="7 6"' : ""}/>
+ ${e.tip !== "none" ? arrowHead(q.b, q.endDir, e.width, stroke) : ""}${e.tip === "both" ? arrowHead(q.a, q.startDir, e.width, stroke) : ""}
+ ${e.text ? `<text x="${q.m.x}" y="${q.m.y - 10}" text-anchor="middle" data-edit="${e.id}" fill="${stroke}" class="arrow-label">${esc(e.text)}</text>` : ""}</g>`;
+          })
+          .join("");
+      }
+      const localBounds = (n) => ({
+        x: n.x * camera.z + camera.x,
+        y: n.y * camera.z + camera.y,
+        w: n.w * camera.z,
+        h: n.h * camera.z,
+      });
+      function handle(p, co, op, title, cursor = "crosshair", content = "") {
+        return `<div class="handle ${co}" style="left:${p.x}px;top:${p.y}px;cursor:${cursor}" data-op="${op}" data-tip="${title}" aria-label="${title}">${content}</div>`;
+      }
+      const portals = (n, off = compact() ? 22 : 17) =>
+        Object.keys(dirs)
+          .map((s) =>
+            handle(
+              plus(screen(sidePort(n, s)), times(rot(dirs[s], n.angle), off)),
+              "port",
+              `connect:${n.id}:${s}`,
+              "拖出一条箭头",
+            ),
+          )
+          .join("");
+      function decorate() {
+        decor.innerHTML = "";
+        ctx.hidden = true;
+        if (mode !== "select" || space || editing || grab?.kind === "pinch")
+          return;
+        const n = selected(),
+          list = objects(),
+          moving = !!grab;
+        let ui = "",
+          b;
+        if (n?.kind === "edge") {
+          const r = route(n);
+          b = extent(r.points.map(screen));
+          ui =
+            handle(screen(r.a), "tip", "endpoint:a", "拖动起点") +
+            handle(screen(r.b), "tip", "endpoint:b", "拖动终点") +
+            handle(screen(r.m), "bend", "bend", "拖动改变弧度", "move");
+        } else if (list.length) {
+          const box = list.length === 1 ? list[0] : bounding(list);
+          const rect = localBounds(box),
+            c = center(rect),
+            angle = box.angle || 0;
+          b = localBounds(bounding(list));
+          if (list.length > 1)
+            for (const obj of list) {
+              const v = localBounds(obj);
+              ui += `<div style="position:absolute;left:${v.x}px;top:${v.y}px;width:${v.w}px;height:${v.h}px;transform:rotate(${obj.angle}deg);pointer-events:none;outline:1px solid #2879ef91"></div>`;
+            }
+          ui += `<div id="bounds" style="left:${rect.x}px;top:${rect.y}px;width:${rect.w}px;height:${rect.h}px;transform:rotate(${angle}deg)"></div>`;
+          const corners = cornerPoints({ ...rect, angle });
+          corners.forEach((p, j) => {
+            ui += handle(
+              p,
+              "",
+              `scale:${j}`,
+              "拖动缩放，Shift 保持比例",
+              j % 2 ? "nesw-resize" : "nwse-resize",
+            );
+          });
+          if (n) {
+            ui += portals(n);
+            if (rect.w > 72 && rect.h > 48) {
+              for (const s of ["n", "e", "s", "w"]) {
+                const d = dirs[s],
+                  p = around(
+                    point(c.x + (rect.w * d.x) / 2, c.y + (rect.h * d.y) / 2),
+                    c,
+                    angle,
+                  );
+                ui += handle(
+                  p,
+                  "",
+                  `resize:${s}`,
+                  "拖动改变尺寸",
+                  d.x ? "ew-resize" : "ns-resize",
+                );
+              }
+            }
+            ui += handle(
+              around(point(c.x + rect.w / 2, c.y + rect.h / 2 + 25), c, angle),
+              "spin",
+              "rotate",
+              "拖动旋转，Shift 对齐角度",
+              "grab",
+              icon("spin"),
+            );
+          }
+        } else if (selection.length) b = localBounds(bounding(current()));
+        else if (
+          hover &&
+          !moving &&
+          item(hover) &&
+          item(hover).kind !== "edge"
+        ) {
+          ui += portals(item(hover), 3);
+        }
+        decor.innerHTML = ui;
+        if (moving || !selection.length || !b) return;
+        let buttons = btn("tone", "颜色", "") + sep;
+        if (n?.kind === "edge")
+          buttons +=
+            btn("reverse", "交换两个端点", "reverse", "反向") +
+            btn("editItem", "写在线上", "text") +
+            btn("pathStyle", "箭头样式", "curve");
+        else if (n) {
+          if (!["image", "draw"].includes(n.kind))
+            buttons += btn("editItem", "改文字", "text");
+          if (n.kind === "task") buttons += btn("seconds", "编辑耗时", "task");
+          if (n.kind === "shape")
+            buttons += btn(
+              "round",
+              "切换圆形或方形",
+              n.round ? "shape" : "round",
+            );
+          buttons += btn("link", "从这里连线", "line");
+        } else if (list.length > 1) buttons += btn("group", "组合", "layers");
+        buttons +=
+          sep +
+          btn("duplicate", "复制一份  ⌘D") +
+          btn("delete", "删除  ⌫") +
+          btn("more", "更多操作");
+        if (n?.kind === "image")
+          buttons = buttons.slice(buttons.indexOf(sep) + sep.length);
+        if (ctx._key !== buttons) {
+          ctx.innerHTML = buttons;
+          ctx._key = buttons;
+        }
+        if (E("tone"))
+          E("tone").innerHTML =
+            `<i style="background:${current()[0]?.color || palette[0]}"></i>`;
+        ctx.hidden = false;
+        const w = ctx.offsetWidth,
+          h = ctx.offsetHeight;
+        const xmin = compact() ? 8 : 76,
+          xmax = innerWidth - w - 8,
+          ymin = compact() ? 58 : 72,
+          ymax = Math.max(ymin, innerHeight - (compact() ? 76 : 11) - h);
+        const ideal = b.x + b.w / 2 - w / 2;
+        const fits = (x, y) => ({
+          x: clip(x, xmin, xmax),
+          y: clip(y, ymin, ymax),
+          w,
+          h,
+        });
+        const positions = [
+          fits(ideal, b.y - h - 33),
+          fits(ideal, b.y + b.h + 38),
+          fits(b.x + b.w + 38, b.y + (b.h - h) / 2),
+          fits(b.x - w - 38, b.y + (b.h - h) / 2),
+          fits(ideal, ymin),
+          fits(ideal, ymax),
+        ];
+        const collision = (a, r) =>
+          Math.max(
+            0,
+            Math.min(a.x + w, r.x + r.w + 5) - Math.max(a.x, r.x - 5),
+          ) *
+          Math.max(
+            0,
+            Math.min(a.y + h, r.y + r.h + 5) - Math.max(a.y, r.y - 5),
+          );
+        const busyRects = doc.objects
+          .filter((q) => !selection.includes(q.id))
+          .map((q) => localBounds(bounding([q])));
+        for (const el of [E("zoom"), E("hint")]) {
+          if (el.hidden) continue;
+          const r = el.getBoundingClientRect();
+          busyRects.push({ x: r.x, y: r.y, w: r.width, h: r.height });
+        }
+        const scores = positions.map(
+          (a, i) =>
+            collision(a, b) * 8 +
+            busyRects.reduce((value, r) => value + collision(a, r), 0) +
+            i * 50,
+        );
+        const chosen = positions[scores.indexOf(Math.min(...scores))];
+        ctx.style.left = chosen.x + "px";
+        ctx.style.top = chosen.y + "px";
+      }
+      function frame() {
+        analysis = calculate();
+        nodes();
+        wires();
+        decorate();
+        E("empty").hidden = !!(
+          doc.objects.length ||
+          doc.edges.length ||
+          grab ||
+          mode !== "select"
+        );
+      }
+      function render() {
+        frame();
+        E("heading").textContent = doc.title;
+        E("undo").disabled = !historyBack.length;
+        E("redo").disabled = !historyForward.length;
+        E("saveState").textContent = dirty ? "正在保存" : saveStatus;
+        player();
+      }
+      function player() {
+        const s = playing
+          ? "暂停"
+          : reduced.matches
+            ? "下一步"
+            : showTime && localTime >= analysis.total
+              ? "重播"
+              : showTime
+                ? "继续"
+                : "演示";
+        E("play").innerHTML =
+          icon(playing ? "pause" : "play") + "<span>" + s + "</span>";
+        E("play").setAttribute("aria-label", s);
+      }
+      function stop(reset = false) {
+        cancelAnimationFrame(raf);
+        playing = false;
+        if (reset) {
+          localTime = 0;
+          showTime = false;
+          hint("");
+        }
+        if (analysis) player();
+      }
+      function playFrame() {
+        const { tasks, total, starts, ends } = analysis;
+        const running = tasks.filter(
+          (n) => starts.get(n.id) <= localTime && ends.get(n.id) > localTime,
+        );
+        const done = tasks.filter((n) => ends.get(n.id) <= localTime);
+        const pend = tasks.filter((n) => starts.get(n.id) > localTime);
+        const caption =
+          localTime >= total
+            ? `全部完成，共 ${total} 秒。`
+            : `${running.slice(0, 3).map(display).join("、")}${running.length > 3 ? "等" : ""}正在进行。${pend.length ? "「" + display(pend[0]) + "」仍在等待。" : done.length ? "已有 " + done.length + " 项完成。" : ""}`;
+        hint(`${localTime.toFixed(1)} s　${caption}`);
+        nodes();
+        wires();
+      }
+      function play() {
+        if (grab) return;
+        if (playing) {
+          stop();
+          return;
+        }
+        if (!analysis.tasks.length || analysis.cycle) {
+          hint(
+            analysis.cycle
+              ? cycleNames() + " 形成循环。选中一条线，调整方向。"
+              : analysis.explanation,
+            4900,
+          );
+          return;
+        }
+        selection = [];
+        hover = null;
+        setMode("select");
+        if (localTime >= analysis.total) localTime = 0;
+        showTime = true;
+        if (reduced.matches) {
+          localTime = analysis.steps.find((t) => t > localTime) ?? 0;
+          playFrame();
+          player();
+          return;
+        }
+        playing = true;
+        last = performance.now();
+        player();
+        function tick(ms) {
+          if (!playing) return;
+          localTime = Math.min(
+            analysis.total,
+            localTime + Math.max(0, ms - last) / 1000,
+          );
+          last = ms;
+          playFrame();
+          if (localTime >= analysis.total) stop();
+          else raf = requestAnimationFrame(tick);
+        }
+        raf = requestAnimationFrame(tick);
+      }
+      function boxAt(p, kind, atCenter = true) {
+        const [w, h] = dims[kind];
+        const colors = {
+          task: palette[(analysis.tasks.length % 5) + 1],
+          note: palette[7],
+          shape: palette[1],
+        };
+        const text = {
+          text: "写点什么",
+          note: "新便签",
+          task: "新任务",
+          shape: "图形",
+          result: "总用时",
+          chart: "时间轴",
+        };
+        return node(
+          kind,
+          p.x - (atCenter ? w / 2 : 0),
+          p.y - (atCenter ? h / 2 : 0),
+          text[kind] ?? "",
+          { color: colors[kind] || palette[0] },
+        );
+      }
+      function expand(ids) {
+        const groups = new Set(
+          ids.map((id) => item(id)?.group).filter(Boolean),
+        );
+        return [
+          ...new Set([
+            ...ids,
+            ...doc.objects.filter((n) => groups.has(n.group)).map((n) => n.id),
+            ...doc.edges.filter((n) => groups.has(n.group)).map((n) => n.id),
+          ]),
+        ];
+      }
+      function selectId(id, add) {
+        const ids = expand([id]);
+        if (add)
+          selection = selection.includes(id)
+            ? selection.filter((k) => !ids.includes(k))
+            : [...new Set([...selection, ...ids])];
+        else selection = ids;
+      }
+      function insert(kind, p = cursorPoint(), startEdit = false, props = {}) {
+        const n = Object.assign(boxAt(p, kind), props);
+        change(() => {
+          doc.objects.push(n);
+          selection = [n.id];
+        });
+        if (startEdit) editItem(n);
+        return n;
+      }
+      function editItem(n, sec = false, tag = false) {
+        if (!n || ["draw", "image"].includes(n.kind)) return;
+        stop();
+        hideMenu();
+        let target =
+          n === doc
+            ? E("heading")
+            : tag
+              ? elements.get(n.id)?.querySelector(".tag")
+              : sec
+                ? elements.get(n.id)?.querySelector("[data-sec]")
+                : document.querySelector(
+                    `[data-id="${n.id}"] [data-edit="${n.id}"]`,
+                  );
+        const fallback =
+          n.kind === "edge"
+            ? screen(route(n).m)
+            : n === doc
+              ? point(110, 30)
+              : screen(center(n));
+        const b = target?.getBoundingClientRect() ?? {
+          x: fallback.x - 70,
+          y: fallback.y - 18,
+          width: 140,
+          height: 36,
+        };
+        const font = clip(
+          n === doc
+            ? 16
+            : (sec
+                ? 24
+                : parseFloat(
+                    target ? getComputedStyle(target).fontSize : "18",
+                  )) * camera.z,
+          15,
+          62,
+        );
+        const width = clip(
+          Math.max(sec ? 94 : n === doc ? 222 : 150, b.width + 25),
+          80,
+          innerWidth - 22,
+        );
+        editing = { n, sec, tag, before: snapshot() };
+        edit.style.fontSize = font + "px";
+        edit.style.width = width + "px";
+        edit.style.height =
+          clip(Math.max(b.height + 11, font * 1.7), 35, innerHeight * 0.55) +
+          "px";
+        edit.style.top =
+          clip(b.y - 5, 6, innerHeight - parseFloat(edit.style.height) - 8) +
+          "px";
+        edit.style.left = clip(b.x - 6, 8, innerWidth - width - 10) + "px";
+        edit.value =
+          n === doc ? n.title : tag ? tagOf(n) : sec ? String(n.sec) : n.text;
+        edit.inputMode = sec ? "decimal" : "text";
+        edit.hidden = false;
+        ctx.hidden = true;
+        edit.focus({ preventScroll: true });
+        edit.select();
+      }
+      function finishEdit(cancel = false) {
+        if (!editing) return;
+        const { n, sec, tag, before } = editing;
+        editing = null;
+        edit.hidden = true;
+        if (cancel) {
+          render();
+          return;
+        }
+        const value = edit.value.trim();
+        if (n === doc) n.title = value || "未命名白板";
+        else if (tag) n.tag = value;
+        else if (sec) {
+          const v = Number(value);
+          if (Number.isFinite(v) && v >= 0.01 && v <= 999999) n.sec = round(v);
+          else toast("请输入 0.01 至 999999 之间的秒数。");
+        } else {
+          n.text = value;
+          if (["text", "shape", "note"].includes(n.kind) && value) {
+            const approx = Math.ceil(
+              [...value].reduce(
+                (a, s) =>
+                  a +
+                  (s === "\n"
+                    ? n.w
+                    : s.charCodeAt(0) > 255
+                      ? n.size
+                      : n.size * 0.56),
+                0,
+              ) / Math.max(n.w - (n.kind === "note" ? 34 : 0), 20),
+            );
+            n.h = Math.max(
+              n.h,
+              Math.min(
+                5000,
+                Math.max(approx, value.split("\n").length) * n.size * 1.42 +
+                  (n.kind === "note" ? 34 : 0),
+              ),
+            );
+          }
+        }
+        remember(before);
+      }
+      edit.oninput = () => {
+        edit.style.height =
+          Math.min(innerHeight * 0.6, Math.max(38, edit.scrollHeight + 3)) +
+          "px";
+      };
+      edit.onblur = () => finishEdit();
+      edit.onkeydown = (e) => {
+        if (e.isComposing) return;
+        if (e.key === "Escape" || (e.key === "Enter" && !e.shiftKey)) {
+          e.preventDefault();
+          finishEdit(e.key === "Escape");
+        }
+      };
+      function removeSelected() {
+        if (!selection.length) return;
+        const ids = new Set(selection);
+        change(() => {
+          doc.edges = doc.edges.filter(
+            (e) => !ids.has(e.id) && !ids.has(e.a.id) && !ids.has(e.b.id),
+          );
+          doc.objects = doc.objects.filter((n) => !ids.has(n.id));
+          selection = [];
+        });
+      }
+      function copyItems() {
+        const list = objects(),
+          ids = new Set(list.map((n) => n.id));
+        if (!selection.length) return;
+        clipData = clone({
+          objects: list,
+          edges: doc.edges.filter(
+            (e) =>
+              selection.includes(e.id) || (ids.has(e.a.id) && ids.has(e.b.id)),
+          ),
+        });
+      }
+      function pasteItems(offset = point(32 / camera.z, 32 / camera.z)) {
+        if (!clipData) return;
+        const map = new Map(),
+          groups = new Map(),
+          added = [],
+          data = clone(clipData);
+        function prepare(n) {
+          const id = uid();
+          map.set(n.id, id);
+          n.id = id;
+          added.push(id);
+          if (n.group) {
+            if (!groups.has(n.group)) groups.set(n.group, uid());
+            n.group = groups.get(n.group);
+          }
+        }
+        for (const n of data.objects) {
+          prepare(n);
+          n.x += offset.x;
+          n.y += offset.y;
+        }
+        for (const e of data.edges) {
+          prepare(e);
+          const q = routeFromCopy(e);
+          for (const side of ["a", "b"]) {
+            const p = e[side];
+            if (p.id && map.has(p.id)) p.id = map.get(p.id);
+            else e[side] = plus(q[side], offset);
+          }
+        }
+        doc.objects.push(...data.objects);
+        doc.edges.push(...data.edges);
+        selection = added;
+      }
+      function routeFromCopy(e) {
+        if ([e.a, e.b].every((p) => !p.id || item(p.id))) return route(e);
+        return {
+          a: e.a.id ? cursorPoint() : e.a,
+          b: e.b.id ? plus(cursorPoint(), point(130, 0)) : e.b,
+        };
+      }
+      function groupSelection() {
+        const list = current();
+        if (list.length < 2) return;
+        const group =
+          list[0].group && list.every((n) => n.group === list[0].group)
+            ? null
+            : uid();
+        change(() => {
+          for (const n of list) {
+            if (group) n.group = group;
+            else delete n.group;
+          }
+        }, false);
+      }
+      function inside(p, n, pad = 0) {
+        const v = rot(sub(p, center(n)), -n.angle);
+        return n.round
+          ? Math.hypot(v.x / (n.w / 2 + pad), v.y / (n.h / 2 + pad)) <= 1
+          : Math.abs(v.x) <= n.w / 2 + pad && Math.abs(v.y) <= n.h / 2 + pad;
+      }
+      function snap(p) {
+        const reach = 15 / camera.z;
+        for (let j = doc.objects.length - 1; j >= 0; j--) {
+          const n = doc.objects[j];
+          if (!inside(p, n, reach)) continue;
+          if (n.kind === "draw") {
+            const paperPoint = rot(sub(p, center(n)), -n.angle);
+            const pen = point(paperPoint.x + n.w / 2, paperPoint.y + n.h / 2);
+            let prev = null,
+              hit = false;
+            for (const [u, v] of n.points) {
+              const q = point(u * n.w, v * n.h);
+              if (prev) {
+                const L = sub(q, prev),
+                  r = sub(pen, prev);
+                const t = clip(
+                  (r.x * L.x + r.y * L.y) /
+                    Math.max(0.0001, L.x * L.x + L.y * L.y),
+                  0,
+                  1,
+                );
+                if (len(pen, plus(prev, times(L, t))) < reach + n.weight / 2) {
+                  hit = true;
+                  break;
+                }
+              }
+              prev = q;
+            }
+            if (!hit) continue;
+          }
+          for (const s of Object.keys(dirs))
+            if (len(p, sidePort(n, s)) < reach * 1.4) return tied(n, s);
+          if (inside(p, n, reach * 0.3)) return tied(n);
+        }
+        return p;
+      }
+      function dragStart(e, kind, args = {}) {
+        const p = mouse(e);
+        grab = {
+          pointerId: e.pointerId,
+          kind,
+          p,
+          from: world(p),
+          camera: { ...camera },
+          last: p,
+          before: snapshot(),
+          moved: false,
+          ...args,
+        };
+        surface.setPointerCapture(e.pointerId);
+        surface.style.setProperty(
+          "--cursor",
+          kind === "scrub"
+            ? "ew-resize"
+            : kind === "pan"
+              ? "grabbing"
+              : kind === "move"
+                ? "move"
+                : "crosshair",
+        );
+        surface.classList.add("busy");
+        ctx.hidden = true;
+      }
+      function beginLink(e, start) {
+        const a = start ?? snap(world(mouse(e)));
+        const link = edge(a, world(mouse(e)));
+        dragStart(e, "newEdge", { link });
+      }
+      function startResize(e, op, side) {
+        const list = objects(),
+          single = list.length === 1,
+          box = single ? { ...list[0] } : { ...bounding(list), angle: 0 };
+        const v =
+          op === "resize"
+            ? dirs[side]
+            : [point(-1, -1), point(1, -1), point(1, 1), point(-1, 1)][
+                Number(side)
+              ];
+        const pivot = plus(
+          center(box),
+          rot(point((-v.x * box.w) / 2, (-v.y * box.h) / 2), box.angle),
+        );
+        dragStart(e, "resize", {
+          box,
+          pivot,
+          v,
+          single,
+          scale: op === "scale",
+        });
+      }
+      let tapLast = null;
+      function down(e) {
+        if (e.button > 1) return;
+        finishEdit();
+        hideMenu();
+        hideTooltip();
+        if (!e.target.closest("textarea")) e.preventDefault();
+        const p = mouse(e);
+        pointers.set(e.pointerId, p);
+        hover = null;
+        if (pointers.size === 2) {
+          if (grab) rollback();
+          stop();
+          const [a, b] = [...pointers.values()];
+          const m = mid(a, b);
+          grab = {
+            kind: "pinch",
+            d: Math.max(2, len(a, b)),
+            anchor: world(m),
+            z: camera.z,
+          };
+          for (const id of pointers.keys()) surface.setPointerCapture(id);
+          decorate();
+          return;
+        }
+        if (pointers.size > 2 || grab) return;
+        if (showTime) {
+          stop();
+          hint("已暂停。可以修改，或继续播放。", 2400);
+        } else hint("");
+        const port = e.target.closest("[data-op]"),
+          el = e.target.closest("[data-id]"),
+          id = el?.dataset.id,
+          n = item(id);
+        const doubleTap =
+          e.pointerType === "touch" &&
+          tapLast &&
+          performance.now() - tapLast.t < 340 &&
+          len(p, tapLast.p) < 23 &&
+          tapLast.id === id;
+        tapLast = null;
+        if (space || mode === "hand" || e.button === 1)
+          return dragStart(e, "pan", { keep: true });
+        if (mode === "box" || (!id && !port && mode === "select" && e.shiftKey))
+          return dragStart(e, "box", { plus: e.shiftKey });
+        if (mode === "line")
+          return beginLink(
+            e,
+            focusCapture ? { id: focusCapture, side: "auto" } : undefined,
+          );
+        if (
+          mode === "draw" ||
+          (e.pointerType === "pen" && !port && !n && mode === "select")
+        )
+          return dragStart(e, "ink", { points: [world(p)] });
+        if (mode !== "select") return dragStart(e, "create", { kindNew: mode });
+        if (port) {
+          const [op, key, side] = port.dataset.op.split(":");
+          if (op === "connect") return beginLink(e, tied(item(key), side));
+          if (op === "endpoint")
+            return dragStart(e, "endpoint", { side: key, target: selected() });
+          if (op === "bend")
+            return dragStart(e, "bend", { target: selected() });
+          if (op === "rotate") {
+            const target = selected(),
+              a = sub(world(p), center(target));
+            return dragStart(e, "rotate", {
+              target,
+              initial: target.angle,
+              start: Math.atan2(a.y, a.x),
+            });
+          }
+          return startResize(e, op, key);
+        }
+        if (doubleTap) {
+          if (n) {
+            const data = e.target.closest("[data-sec]");
+            const target = item(
+              data?.dataset.sec ||
+                e.target.closest("[data-edit]")?.dataset.edit ||
+                id,
+            );
+            choose([target.id]);
+            editItem(target, !!data, !!e.target.closest("[data-tag]"));
+          } else insert("text", world(p), true);
+          return;
+        }
+        if (!n) return dragStart(e, "pan", { keep: false });
+        if (e.shiftKey || e.metaKey || e.ctrlKey) {
+          selectId(id, true);
+          render();
+          return;
+        }
+        const sec = e.target.closest("[data-sec]")?.dataset.sec;
+        if (sec) {
+          const target = item(sec);
+          selection = [id];
+          const bar = e.target.closest(".bar");
+          return dragStart(e, "scrub", {
+            target,
+            val: target.sec,
+            row: bar
+              ? bar.parentElement.getBoundingClientRect().width / analysis.total
+              : 0,
+            owner: id,
+          });
+        }
+        if (!selection.includes(id)) selectId(id, false);
+        if (n.kind === "edge" && selection.length === 1 && (n.a.id || n.b.id))
+          return dragStart(e, "bend", { target: n });
+        const before = snapshot();
+        if (e.altKey) {
+          copyItems();
+          pasteItems(point(0, 0));
+        }
+        const ori = clone(current());
+        dragStart(e, "move", { ori, before, id });
+      }
+      function updateSize(g, p, keepAspect) {
+        const { box, pivot, v, single, scale } = g,
+          q = rot(sub(p, pivot), -box.angle);
+        const init = rot(sub(g.from, pivot), -box.angle);
+        let sx = v.x
+          ? Math.max(5 / box.w, 1 + ((q.x - init.x) * v.x) / box.w)
+          : 1;
+        let sy = v.y
+          ? Math.max(5 / box.h, 1 + ((q.y - init.y) * v.y) / box.h)
+          : 1;
+        if (keepAspect && scale) sx = sy = Math.max(sx, sy);
+        const adjust = (p) =>
+          plus(pivot, point((p.x - pivot.x) * sx, (p.y - pivot.y) * sy));
+        for (const n of objects()) {
+          const o = g.before.doc.objects.find((i) => i.id === n.id);
+          const c = single
+            ? plus(
+                pivot,
+                rot(
+                  point((v.x * o.w * sx) / 2, (v.y * o.h * sy) / 2),
+                  box.angle,
+                ),
+              )
+            : adjust(center(o));
+          n.w = Math.max(5, o.w * sx);
+          n.h = Math.max(5, o.h * sy);
+          n.x = c.x - n.w / 2;
+          n.y = c.y - n.h / 2;
+          if (scale && ["text", "note", "shape"].includes(n.kind))
+            n.size = clip(o.size * Math.min(sx, sy), 2, 2000);
+          if (n.kind === "draw" && scale)
+            n.weight = clip(o.weight * Math.min(sx, sy), 0.5, 150);
+        }
+        for (const edge of current().filter((n) => n.kind === "edge")) {
+          const o = g.before.doc.edges.find((n) => n.id === edge.id);
+          for (const s of ["a", "b"]) if (!edge[s].id) edge[s] = adjust(o[s]);
+          edge.bend = point(o.bend.x * sx, o.bend.y * sy);
+        }
+      }
+      const poly = (pts) => pts.map((p) => p.x + " " + p.y).join(" L");
+      function changeDuring(e) {
+        pointers.set(e.pointerId, mouse(e));
+        const g = grab;
+        if (!g) return;
+        if (g.kind === "pinch") {
+          const [a, b] = [...pointers.values()];
+          if (a && b) zoomAt((g.z * len(a, b)) / g.d, mid(a, b), g.anchor);
+          return;
+        }
+        if (g.pointerId !== e.pointerId) return;
+        const p = mouse(e);
+        g.last = p;
+        g.moved ||= len(p, g.p) > (e.pointerType === "touch" ? 5 : 2.5);
+        if (!g.moved) return;
+        const pt = world(p),
+          delta = times(sub(p, g.p), 1 / g.camera.z);
+        if (g.kind === "pan") {
+          camera = { ...plus(g.camera, sub(p, g.p)), z: g.camera.z };
+          view();
+          decorate();
+          return;
+        }
+        if (g.kind === "box") {
+          const b = extent([p, g.p]);
+          Object.assign(E("marquee").style, {
+            left: b.x + "px",
+            top: b.y + "px",
+            width: b.w + "px",
+            height: b.h + "px",
+          });
+          E("marquee").hidden = false;
+          return;
+        }
+        if (g.kind === "create") {
+          const b = extent([g.from, pt]);
+          draft.innerHTML = `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="6" stroke="#246ee4" vector-effect="non-scaling-stroke" fill="#246ee410" stroke-dasharray="5 4"/>`;
+          return;
+        }
+        if (g.kind === "ink") {
+          if (len(g.points.at(-1), pt) * camera.z > 0.3) g.points.push(pt);
+          draft.innerHTML = `<path d="M${poly(g.points)}" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="${tint}" stroke-width="${stroke}" />`;
+          return;
+        }
+        if (g.kind === "newEdge" || g.kind === "endpoint") {
+          const link = g.link || g.target,
+            dest = e.altKey ? pt : snap(pt);
+          link[g.side || "b"] = dest;
+          g.attach = dest.id;
+          if (g.link) {
+            const q = route(link);
+            draft.innerHTML =
+              `<path d="${q.path}" stroke="#246ee4" fill="none" stroke-width="2" vector-effect="non-scaling-stroke"/>` +
+              arrowHead(q.b, q.endDir, 2, "#246ee4");
+            for (const [id, el] of elements)
+              el.classList.toggle("attach", id === g.attach);
+            decor.innerHTML = dest.id ? portals(item(dest.id), 0) : "";
+            return;
+          }
+        } else if (g.kind === "bend") {
+          g.target.manual = true;
+          g.target.bend = sub(pt, mid(route(g.target).a, route(g.target).b));
+        } else if (g.kind === "move") {
+          for (const original of g.ori) {
+            const n = item(original.id);
+            if (n.kind === "edge") {
+              for (const key of ["a", "b"])
+                if (!n[key].id) n[key] = plus(original[key], delta);
+            } else {
+              n.x = original.x + delta.x;
+              n.y = original.y + delta.y;
+            }
+          }
+        } else if (g.kind === "rotate") {
+          const a = sub(pt, center(g.target));
+          let angle =
+            g.initial + ((Math.atan2(a.y, a.x) - g.start) * 180) / Math.PI;
+          if (e.shiftKey) angle = Math.round(angle / 15) * 15;
+          g.target.angle = round(angle % 360);
+        } else if (g.kind === "resize") updateSize(g, pt, e.shiftKey);
+        else if (g.kind === "scrub") {
+          const dx = p.x - g.p.x;
+          const step = e.shiftKey ? 0.1 : g.row ? 0.1 : 1;
+          g.target.sec = clip(
+            round(
+              g.val +
+                Math.round(
+                  (dx / (g.row || 14) / step) *
+                    (e.shiftKey && !g.row ? 0.1 : 1),
+                ) *
+                  step,
+            ),
+            0.01,
+            999999,
+          );
+          showTime = false;
+          localTime = 0;
+          frame();
+          const total = analysis.total;
+          hint(
+            analysis.cycle
+              ? analysis.explanation
+              : `${display(g.target)} · ${g.target.sec} 秒　总计 ${total} 秒`,
+          );
+          return;
+        }
+        frame();
+      }
+      function inkObject(pts) {
+        const b = extent(pts);
+        b.w = Math.max(b.w, 1);
+        b.h = Math.max(b.h, 1);
+        return node("draw", b.x, b.y, "", {
+          w: b.w,
+          h: b.h,
+          color: tint,
+          weight: stroke,
+          points: pts.map((p) => [(p.x - b.x) / b.w, (p.y - b.y) / b.h]),
+        });
+      }
+      function cleanGesture() {
+        grab = null;
+        surface.classList.remove("busy");
+        draft.innerHTML = "";
+        E("marquee").hidden = true;
+      }
+      function rollback() {
+        const g = grab;
+        if (!g) return;
+        if (g.before) {
+          doc = g.before.doc;
+          selection = g.before.selection;
+          camera = g.camera;
+        }
+        cleanGesture();
+        view();
+        render();
+      }
+      function up(e) {
+        const g = grab;
+        if (!g || g.kind === "pinch" || g.pointerId !== e.pointerId) {
+          pointers.delete(e.pointerId);
+          if (g?.kind === "pinch" && pointers.size < 2) {
+            cleanGesture();
+            saveSoon();
+            render();
+          }
+          return;
+        }
+        if (len(g.last, mouse(e)) > 0) changeDuring(e);
+        pointers.delete(e.pointerId);
+        cleanGesture();
+        if (!g.moved && e.pointerType === "touch") {
+          const hit = document.elementFromPoint(e.clientX, e.clientY);
+          tapLast = {
+            p: mouse(e),
+            t: performance.now(),
+            id: hit?.closest("[data-id]")?.dataset.id,
+          };
+        }
+        const pt = world(mouse(e));
+        if (g.kind === "pan") {
+          if (!g.moved && !g.keep) selection = [];
+          saveSoon();
+          render();
+          return;
+        }
+        if (g.kind === "box") {
+          const b = extent([g.from, pt]);
+          const ids = doc.objects
+            .filter((n) => {
+              const t = bounding([n]);
+              return (
+                b.x <= t.x + t.w &&
+                b.x + b.w >= t.x &&
+                b.y <= t.y + t.h &&
+                b.y + b.h >= t.y
+              );
+            })
+            .map((n) => n.id);
+          for (const e of doc.edges) {
+            const q = route(e);
+            if (
+              (ids.includes(e.a.id) && ids.includes(e.b.id)) ||
+              [q.a, q.b].every((p) => inside(p, { ...b, angle: 0 }))
+            )
+              ids.push(e.id);
+          }
+          setMode("select");
+          choose(expand(g.plus ? [...g.before.selection, ...ids] : ids));
+          return;
+        }
+        if (g.kind === "ink") {
+          if (!g.moved) g.points.push(plus(g.from, point(0.3, 0.3)));
+          const n = inkObject(g.points);
+          doc.objects.push(n);
+          if (mode === "select") selection = [n.id];
+          remember(g.before, false);
+          hint("笔迹已画好。按 V 或点指针，可以移动、缩放或连线。", 2500);
+          return;
+        }
+        if (g.kind === "create") {
+          const n = boxAt(g.from, g.kindNew);
+          if (g.moved) {
+            const b = extent([g.from, pt]);
+            if (b.w > 12 && b.h > 12) Object.assign(n, b);
+          }
+          setMode("select");
+          doc.objects.push(n);
+          selection = [n.id];
+          remember(g.before);
+          if (!["chart", "result"].includes(n.kind)) editItem(n);
+          return;
+        }
+        if (g.kind === "newEdge") {
+          if (!g.moved && focusCapture) g.link.b = snap(pt);
+          const ok = g.moved || !!focusCapture;
+          focusCapture = null;
+          setMode("select");
+          if (ok) {
+            doc.edges.push(g.link);
+            selection = [g.link.id];
+            remember(g.before);
+            if (analysis.cycle)
+              hint(
+                cycleNames() + " 形成循环。可以改接另一端，或反转箭头。",
+                4800,
+              );
+          }
+          return;
+        }
+        if (g.kind === "move" && !g.moved && e.altKey) {
+          doc = g.before.doc;
+          selection = g.before.selection;
+        }
+        if (!g.moved && g.kind === "move" && !e.altKey && selection.length > 1)
+          selectId(g.id, false);
+        remember(g.before, g.kind === "scrub" || g.kind === "endpoint");
+        if (g.kind === "endpoint" && analysis.cycle)
+          hint(cycleNames() + " 形成循环，计算已暂停。", 4600);
+        if (g.kind === "scrub" && g.moved) {
+          const t = g.target;
+          hint(
+            analysis.cycle
+              ? analysis.explanation
+              : `${display(t)} 用时 ${t.sec} 秒，全部任务共 ${analysis.total} 秒。`,
+            2500,
+          );
+        }
+      }
+      surface.addEventListener("pointerdown", down);
+      surface.addEventListener("pointermove", (e) => {
+        if (pointers.has(e.pointerId)) {
+          changeDuring(e);
+          return;
+        }
+        if (
+          grab ||
+          mode !== "select" ||
+          selection.length ||
+          e.pointerType !== "mouse"
+        )
+          return;
+        const id = e.target.closest("[data-id]")?.dataset.id;
+        if (e.target.closest("[data-op]")) return;
+        if (id !== hover) {
+          hover = id;
+          decorate();
+        }
+      });
+      surface.addEventListener("pointerup", up);
+      surface.addEventListener("lostpointercapture", (e) => {
+        if (pointers.has(e.pointerId)) {
+          pointers.delete(e.pointerId);
+          rollback();
+        }
+      });
+      surface.addEventListener("pointercancel", (e) => {
+        pointers.delete(e.pointerId);
+        rollback();
+      });
+      surface.addEventListener("dblclick", (e) => {
+        const target = document.elementFromPoint(e.clientX, e.clientY);
+        if (
+          mode !== "select" ||
+          target?.closest("[data-op]") ||
+          editing ||
+          e.pointerType === "touch"
+        )
+          return;
+        const sec = target?.closest("[data-sec]")?.dataset.sec;
+        const n = item(
+          sec ||
+            target?.closest("[data-edit]")?.dataset.edit ||
+            target?.closest("[data-id]")?.dataset.id,
+        );
+        if (n) {
+          choose([n.id]);
+          editItem(n, !!sec, !!target?.closest("[data-tag]"));
+        } else if (!editing) insert("text", world(mouse(e)), true);
+      });
+      surface.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          if (grab || editing) return;
+          stop();
+          hideMenu();
+          hideTooltip();
+          if (
+            e.shiftKey ||
+            (Math.abs(e.deltaX) > 0 && !e.ctrlKey && !e.metaKey)
+          ) {
+            camera.x -= e.deltaX || e.deltaY;
+            if (e.deltaX) camera.y -= e.deltaY;
+            view();
+            decorate();
+            saveSoon();
+          } else
+            zoomAt(
+              camera.z *
+                Math.exp(
+                  -clip(
+                    e.deltaY *
+                      (e.deltaMode ? 18 : 1) *
+                      (e.ctrlKey ? 0.011 : 0.0025),
+                    -0.6,
+                    0.6,
+                  ),
+                ),
+              mouse(e),
+            );
+        },
+        { passive: false },
+      );
+      let safariPinch = null;
+      surface.addEventListener("gesturestart", (e) => {
+        e.preventDefault();
+        safariPinch = camera.z;
+      });
+      surface.addEventListener("gesturechange", (e) => {
+        e.preventDefault();
+        if (!grab && safariPinch) zoomAt(safariPinch * e.scale, mouse(e));
+      });
+      surface.addEventListener("gestureend", (e) => {
+        e.preventDefault();
+        safariPinch = null;
+      });
+      function hideMenu() {
+        menu.hidden = true;
+      }
+      function hideTooltip() {
+        clearTimeout(tipTimer);
+        E("tooltip").hidden = true;
+      }
+      function showMenu(button, body, p) {
+        hideTooltip();
+        menu.innerHTML = body;
+        menu.hidden = false;
+        const r = button?.getBoundingClientRect();
+        const y = p ? p.y : r.bottom + 7,
+          x = p ? p.x : r.x;
+        let top = y;
+        if (top + menu.offsetHeight > innerHeight - 10)
+          top = (p ? p.y : r.y) - menu.offsetHeight - 7;
+        menu.style.top =
+          clip(top, 8, innerHeight - menu.offsetHeight - 9) + "px";
+        menu.style.left = clip(x, 9, innerWidth - menu.offsetWidth - 9) + "px";
+      }
+      const opt = (action, title, pic, key = "") =>
+        `<button data-act="${action}">${icon(pic || action)}${esc(title)}${key ? `<kbd>${esc(key)}</kbd>` : ""}</button>`;
+      const addMenu = () =>
+        opt("addTask", "计时任务", "task", "K") +
+        opt("result", "用时结果", "result") +
+        opt("chart", "时间轴", "chart") +
+        "<hr>" +
+        opt("drawFile", "插入图片", "image") +
+        opt("note", "便签", "note", "N") +
+        opt("text", "文字", "text", "T") +
+        opt("shape", "图形", "shape", "R") +
+        opt("circle", "圆形", "round") +
+        "<hr>" +
+        opt("hand", "平移视野", "hand", "空格") +
+        opt("help", "操作说明", "help", "?");
+      const fileOptions = () =>
+        opt("blank", "新建空白板", "plus") +
+        opt("loadDemo", "重新打开示例", "spin") +
+        opt("previous", "上一次切换前的白板", "undo") +
+        opt("rename", "修改名称", "text") +
+        "<hr>" +
+        opt("save", "导出白板文件", "save", "⌘S") +
+        opt("open", "导入白板文件", "load") +
+        opt("describe", "查看图中关系", "list") +
+        "<hr>" +
+        opt("help", "操作说明", "help", "?") +
+        `<div class="group">保存在这台设备的浏览器中</div>`;
+      const pathOptions = () =>
+        opt("arrow", "单向箭头", "line") +
+        opt("double", "双向箭头", "reverse") +
+        opt("normal", "普通线条", "minus") +
+        "<hr>" +
+        opt("straight", "拉直", "line") +
+        opt("auto", "自动弯曲", "curve") +
+        opt("dashes", "切换虚实线", "wide") +
+        opt("weight", "改变线宽", "wide");
+      function moreOptions() {
+        const n = selected(),
+          list = objects();
+        let html = "";
+        if (n?.kind === "edge")
+          html +=
+            opt("reverse", "反转方向", "reverse") +
+            opt("pathStyle", "更改线条样式", "curve") +
+            opt("editItem", "添加或修改标注", "text") +
+            "<hr>";
+        if (n?.kind === "task")
+          html +=
+            opt("changeTag", "修改或隐藏标记", "text") +
+            opt("seconds", "更改时长", "task") +
+            opt("asShape", "换成普通图形", "shape");
+        if (n && ["text", "shape", "note"].includes(n.kind))
+          html +=
+            opt("asTask", "转为计时任务", "task") +
+            opt("fontUp", "放大字号", "plus") +
+            opt("fontDown", "缩小字号", "minus");
+        if (n?.kind === "result" || n?.kind === "chart")
+          html += opt("detach", "拆成独立文字与图形", "layers");
+        if (n?.kind === "image")
+          html += opt("replaceImage", "更换图片", "image");
+        if (n?.kind === "draw") html += opt("weight", "改变线宽", "wide");
+        if (list.length > 1)
+          html +=
+            opt(
+              "group",
+              list[0].group && list.every((n) => n.group === list[0].group)
+                ? "取消组合"
+                : "组合",
+              "layers",
+              "⌘G",
+            ) + opt("align", "左对齐", "wide");
+        if (list.length)
+          html +=
+            opt("front", "移到最上层", "front") +
+            opt("back", "移到最下层", "back") +
+            opt("resetAngle", "恢复水平", "spin");
+        return (
+          html +
+          "<hr>" +
+          opt("duplicate", "复制一份", "duplicate", "⌘D") +
+          opt("delete", "删除", "delete", "⌫")
+        );
+      }
+      function showColor(button) {
+        showMenu(
+          button,
+          `<div class="swatches">${palette.map((color, i) => `<button data-act="color:${color}" aria-label="颜色 ${i + 1}"><i style="background:${color}"></i></button>`).join("")}</div><label id="paletteCustom">自选颜色<input id="colorPicker" aria-label="自选颜色" type="color" value="${current()[0]?.color || tint}"></label>`,
+        );
+        E("colorPicker").onchange = (e) => act("color:" + e.target.value);
+      }
+      function detach(n) {
+        if (!n || !["result", "chart"].includes(n.kind)) return;
+        const extra = [];
+        const add = (kind, x, y, text, props) => {
+          const obj = node(kind, n.x + x, n.y + y, text, {
+            ...props,
+            angle: n.angle,
+          });
+          const c = around(center(obj), center(n), n.angle);
+          obj.x = c.x - obj.w / 2;
+          obj.y = c.y - obj.h / 2;
+          extra.push(obj);
+        };
+        const f = sizeOf(n);
+        if (n.kind === "result") {
+          add("text", 0, 0, n.text, { size: 16 * f, w: n.w, h: n.h * 0.35 });
+          add(
+            "text",
+            0,
+            n.h * 0.35,
+            analysis.cycle
+              ? "有循环"
+              : analysis.tasks.length
+                ? traceOut(n) + " 秒"
+                : "等待任务",
+            { size: 36 * f, w: n.w, h: n.h * 0.65 },
+          );
+        } else {
+          add("text", 0, 0, n.text, { w: n.w, h: 32 * f, size: 18 * f });
+          const unit = (n.h - 34 * f) / Math.max(1, analysis.tasks.length),
+            width = n.w * 0.26;
+          if (!analysis.cycle)
+            analysis.tasks.forEach((t, i) => {
+              const y = 34 * f + i * unit;
+              add("text", 0, y, display(t), {
+                size: 13 * f,
+                w: width,
+                h: unit,
+              });
+              add(
+                "shape",
+                width +
+                  (analysis.starts.get(t.id) / analysis.total) * (n.w - width),
+                y,
+                t.sec + " s",
+                {
+                  size: 12 * f,
+                  w: Math.max(16, ((n.w - width) * t.sec) / analysis.total),
+                  h: Math.max(8, unit * 0.83),
+                  color: t.color,
+                },
+              );
+            });
+        }
+        change(() => {
+          doc.objects = doc.objects.filter((q) => q !== n);
+          doc.objects.push(...extra);
+          selection = extra.map((t) => t.id);
+          for (const e of doc.edges)
+            for (const p of [e.a, e.b]) if (p.id === n.id) p.id = extra[0].id;
+        }, false);
+      }
+      function applyStyle(op) {
+        if (selection.length) change(() => current().forEach(op), false);
+      }
+      function replaceBoard(d) {
+        const before = snapshot();
+        before.camera = { ...camera };
+        if (doc.objects.length || doc.edges.length) {
+          try {
+            localStorage.setItem(STORAGE + ".previous", JSON.stringify(doc));
+          } catch {
+            toast("本机存储空间不足，可撤销并导出原板。");
+          }
+        }
+        doc = d;
+        selection = [];
+        focusCapture = null;
+        mode = "select";
+        surface.dataset.tool = mode;
+        hover = null;
+        stop(true);
+        remember(before);
+        setMode("select");
+        fit();
+        hint(
+          doc.objects.length
+            ? "双击改字，拖动四角缩放。点箭头改两端。"
+            : "双击任意位置输入文字。新建空白板也可以撤销。",
+          4600,
+        );
+      }
+      function exportFile() {
+        const url = URL.createObjectURL(
+          new Blob([JSON.stringify(doc)], { type: "application/json" }),
+        );
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = doc.title.replace(/[\\/:*?"<>|]/g, "-") + ".sand.json";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      }
+      function valid(d) {
+        if (
+          !d ||
+          d.schema !== 1 ||
+          typeof d.title !== "string" ||
+          !Array.isArray(d.objects) ||
+          !Array.isArray(d.edges)
+        )
+          return false;
+        const ids = new Set(),
+          allIds = new Set();
+        const num = (x) => Number.isFinite(x) && Math.abs(x) < 1e9;
+        const pointOk = (p) => p && num(p.x) && num(p.y);
+        const safeId = (s) =>
+          typeof s === "string" && /^[a-zA-Z0-9_-]{1,120}$/.test(s);
+        function base(n) {
+          if (
+            !n ||
+            !safeId(n.id) ||
+            allIds.has(n.id) ||
+            !/^#[0-9a-f]{6}$/i.test(n.color) ||
+            typeof n.text !== "string" ||
+            (n.tag !== undefined && typeof n.tag !== "string") ||
+            (n.group && !safeId(n.group))
+          )
+            return false;
+          allIds.add(n.id);
+          return true;
+        }
+        for (const n of d.objects) {
+          if (
+            !base(n) ||
+            !Object.hasOwn(dims, n.kind) ||
+            !pointOk(n) ||
+            ![n.w, n.h, n.sec, n.size].every((i) => num(i) && i > 0) ||
+            !num(n.angle)
+          )
+            return false;
+          if (
+            n.kind === "image" &&
+            (typeof n.src !== "string" ||
+              !/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(
+                n.src,
+              ))
+          )
+            return false;
+          if (
+            n.kind === "draw" &&
+            (!num(n.weight) ||
+              !Array.isArray(n.points) ||
+              !n.points.every(
+                (p) => Array.isArray(p) && p.length === 2 && p.every(num),
+              ))
+          )
+            return false;
+          ids.add(n.id);
+        }
+        for (const e of d.edges) {
+          if (
+            !base(e) ||
+            e.kind !== "edge" ||
+            !["both", "end", "none"].includes(e.tip) ||
+            !num(e.width) ||
+            !pointOk(e.bend)
+          )
+            return false;
+          for (const v of [e.a, e.b])
+            if (
+              !v ||
+              !(v.id
+                ? ids.has(v.id) && ["auto", "n", "s", "e", "w"].includes(v.side)
+                : pointOk(v))
+            )
+              return false;
+        }
+        return true;
+      }
+      let replaceId = "";
+      async function importImage(file, p = cursorPoint()) {
+        if (!file || !/^image\/(png|jpeg|webp|gif)$/.test(file.type))
+          return toast("支持 PNG、JPEG、WebP 和 GIF 图片。");
+        const data = await new Promise((resolve) => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result);
+          r.onerror = () => resolve(null);
+          r.readAsDataURL(file);
+        });
+        if (!data) return toast("图片读取失败。");
+        const image = new Image();
+        image.src = data;
+        try {
+          await image.decode();
+        } catch {
+          return toast("无法打开这张图片。");
+        }
+        const target = item(replaceId);
+        replaceId = "";
+        if (target?.kind === "image") {
+          change(() => (target.src = data), false);
+          return;
+        }
+        const f = Math.min(
+          1,
+          370 / (image.width * camera.z),
+          275 / (image.height * camera.z),
+        );
+        const w = image.width * f,
+          h = image.height * f;
+        setMode("select");
+        insert("image", p, false, {
+          src: data,
+          text: file.name || "图片",
+          x: p.x - w / 2,
+          y: p.y - h / 2,
+          w,
+          h,
+        });
+      }
+      E("imageFile").onchange = async (e) => {
+        const f = e.target.files[0];
+        e.target.value = "";
+        if (f) await importImage(f);
+      };
+      E("boardFile").onchange = async (e) => {
+        const f = e.target.files[0];
+        e.target.value = "";
+        if (!f) return;
+        try {
+          const d = JSON.parse(await f.text());
+          if (!valid(d)) throw Error();
+          replaceBoard(d);
+          toast("已打开。可以撤销回到上一张板。");
+        } catch {
+          toast("无法读取白板，当前内容没有改变。");
+        }
+      };
+      surface.ondragover = (e) => e.preventDefault();
+      surface.ondrop = (e) => {
+        e.preventDefault();
+        replaceId = "";
+        if (e.dataTransfer.files[0])
+          importImage(e.dataTransfer.files[0], world(mouse(e)));
+      };
+      function act(action, source, position) {
+        const n = selected(),
+          list = objects();
+        hideMenu();
+        hideTooltip();
+        if (grab) return;
+        const ref = source?.closest("#menu") ? ctx : source;
+        if (action !== "link") focusCapture = null;
+        if (action.startsWith("color:")) {
+          const color = action.slice(6);
+          if (!/^#[0-9a-f]{6}$/i.test(color)) return;
+          tint = color;
+          applyStyle((n) => (n.color = color));
+          return;
+        }
+        if (
+          [
+            "select",
+            "text",
+            "note",
+            "shape",
+            "task",
+            "box",
+            "draw",
+            "line",
+            "hand",
+            "result",
+            "chart",
+          ].includes(action)
+        ) {
+          setMode(action);
+          return;
+        }
+        if (action === "addTask") {
+          setMode("task");
+          return;
+        }
+        if (action === "plus") {
+          showMenu(source, addMenu(), position);
+          return;
+        }
+        if (action === "circle") {
+          const v = insert("shape");
+          v.round = true;
+          v.text = "圆形";
+          render();
+          saveSoon();
+          return;
+        }
+        if (action === "brand" || action === "fileMenu") {
+          showMenu(source, fileOptions());
+          return;
+        }
+        if (action === "heading" || action === "rename") {
+          editItem(doc);
+          return;
+        }
+        if (action === "previous") {
+          try {
+            const d = JSON.parse(localStorage.getItem(STORAGE + ".previous"));
+            if (valid(d)) {
+              replaceBoard(d);
+              return;
+            }
+          } catch {}
+          toast("还没有可恢复的上一张白板。");
+          return;
+        }
+        if (action === "blank" || action === "loadDemo") {
+          replaceBoard(action === "blank" ? empty() : sample());
+          return;
+        }
+        if (action === "save") {
+          exportFile();
+          return;
+        }
+        if (action === "open") {
+          E("boardFile").click();
+          return;
+        }
+        if (action === "drawFile" || action === "replaceImage") {
+          replaceId = action === "replaceImage" ? n.id : "";
+          E("imageFile").click();
+          return;
+        }
+        if (action === "undo") return restore(historyBack, historyForward);
+        if (action === "redo") return restore(historyForward, historyBack);
+        if (action === "play") return play();
+        if (action === "fit") {
+          stop();
+          fit();
+          return;
+        }
+        if (action === "pct" || action === "minus" || action === "plusZoom") {
+          stop();
+          zoomAt(
+            action === "pct" ? 1 : camera.z * (action === "minus" ? 0.8 : 1.25),
+          );
+          return;
+        }
+        if (action === "dismiss") {
+          hint("");
+          return;
+        }
+        if (action === "close") {
+          E("info").close();
+          return;
+        }
+        if (action === "help") {
+          details(
+            "从一件东西开始",
+            [
+              "双击空白写字，双击已有文字或秒数直接修改。拖动对象可自由摆放，也可以互相重叠。选中后拖角点缩放、边框中点改宽高、右下方圆钮旋转。",
+              "按住蓝点拖出箭头，抬手时可接到任何对象或留在空白处。点线后拖动两端改接，拖中点弯曲。双击线可写标注。按住 Option 或 Alt 可以避免自动吸附。",
+              "拖空白移动视野，滚轮或双指缩放。按住空格可从任何位置平移。按 1 查看全部，0 回到 100%。",
+              "按 V 选择，M 框选，P 画笔，L 连线，T 文字，R 图形，N 便签，K 计时任务。按 Shift 加选，按方向键微调。⌘D 复制，⌘G 组合或拆组，⌘Z 撤销，⇧⌘Z 重做。Windows 用 Ctrl。",
+              "任务间的箭头表示谁先完成。结果连到哪项就显示该项的结束时间，不接线时显示全板总时间。拖秒数或时间条试算，双击输入小数。选中结果或时间轴，点「更多」可以拆成独立对象。没有计时任务也可以自由创作。",
+              "左上角可打开空白板、导出或导入。内容保存在本机浏览器里。换设备或换浏览器请先导出。这个编辑样稿不连接模型。",
+            ].join("\n\n"),
+          );
+          return;
+        }
+        if (action === "describe") return details("当前白板", describe());
+        if (!selection.length) return;
+        if (action === "delete") return removeSelected();
+        if (action === "duplicate") {
+          copyItems();
+          change(() => pasteItems());
+          return;
+        }
+        if (action === "group") return groupSelection();
+        if (action === "tone") {
+          showColor(ref);
+          return;
+        }
+        if (action === "more") {
+          showMenu(ref, moreOptions(), position);
+          return;
+        }
+        if (action === "align" && list.length > 1) {
+          const x = Math.min(...list.map((o) => o.x));
+          change(() => list.forEach((o) => (o.x = x)), false);
+          return;
+        }
+        if (action === "front" || action === "back") {
+          change(() => {
+            const take = doc.objects.filter((n) => selection.includes(n.id)),
+              rest = doc.objects.filter((n) => !selection.includes(n.id));
+            doc.objects =
+              action === "front" ? [...rest, ...take] : [...take, ...rest];
+          }, false);
+          return;
+        }
+        if (action === "resetAngle")
+          return applyStyle((n) => {
+            if (n.kind !== "edge") n.angle = 0;
+          });
+        if (!n) return;
+        if (action === "link") {
+          focusCapture = n.id;
+          setMode("line");
+          hint("在另一个对象或空白位置点一下。");
+          return;
+        }
+        if (action === "changeTag") return editItem(n, false, true);
+        if (action === "seconds" || action === "editItem")
+          return editItem(n, action === "seconds");
+        if (action === "round") {
+          change(() => (n.round = !n.round), false);
+          return;
+        }
+        if (action === "detach") return detach(n);
+        if (action === "fontUp" || action === "fontDown") {
+          change(
+            () =>
+              (n.size = clip(
+                n.size * (action === "fontUp" ? 1.17 : 0.85),
+                2,
+                2000,
+              )),
+            false,
+          );
+          return;
+        }
+        if (action === "asShape" || action === "asTask") {
+          change(() => {
+            n.kind = action === "asTask" ? "task" : "shape";
+            n.size = 18;
+            n.w = Math.max(n.w, 158);
+            n.h = Math.max(n.h, 96);
+            n.round = false;
+          });
+          return;
+        }
+        if (action === "weight") {
+          change(() => {
+            const prop = n.kind === "edge" ? "width" : "weight";
+            n[prop] = n[prop] > 5 ? 1.5 : n[prop] + 1.5;
+          }, false);
+          return;
+        }
+        if (n.kind !== "edge") return;
+        if (action === "pathStyle") {
+          showMenu(ref, pathOptions(), position);
+          return;
+        }
+        change(() => {
+          if (action === "reverse") {
+            [n.a, n.b] = [n.b, n.a];
+            n.tip = "end";
+          }
+          if (action === "arrow" || action === "double" || action === "normal")
+            n.tip = { arrow: "end", double: "both", normal: "none" }[action];
+          if (action === "auto" || action === "straight") {
+            n.manual = action === "straight";
+            n.bend = point(0, 0);
+          }
+          if (action === "dashes") n.dash = !n.dash;
+        });
+        if (analysis.cycle)
+          hint(cycleNames() + " 形成循环。重新连接后可以继续计算。", 4100);
+      }
+      // 触控拖动刚结束时浏览器有时会丢弃下一次合成 click。只接管同一个按钮内的轻触。
+      let touchButton = null,
+        lastTouchClick = 0;
+      document.addEventListener(
+        "pointerdown",
+        (e) => {
+          if (e.pointerType !== "touch") return;
+          const b = e.target.closest("button");
+          touchButton =
+            b && !b.disabled ? { b, p: mouse(e), id: e.pointerId } : null;
+        },
+        true,
+      );
+      document.addEventListener(
+        "pointercancel",
+        () => (touchButton = null),
+        true,
+      );
+      document.addEventListener(
+        "pointerup",
+        (e) => {
+          if (e.pointerType !== "touch" || !touchButton) return;
+          const { b, p, id } = touchButton;
+          touchButton = null;
+          if (
+            id !== e.pointerId ||
+            len(p, mouse(e)) > 10 ||
+            !b.isConnected ||
+            document
+              .elementFromPoint(e.clientX, e.clientY)
+              ?.closest("button") !== b
+          )
+            return;
+          lastTouchClick = performance.now();
+          b.click();
+        },
+        true,
+      );
+      document.addEventListener(
+        "click",
+        (e) => {
+          if (
+            e.pointerType === "touch" &&
+            performance.now() - lastTouchClick < 650 &&
+            e.target.closest("button")
+          )
+            e.stopImmediatePropagation();
+        },
+        true,
+      );
+      document.addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (b && !b.disabled) act(b.dataset.act || b.id, b);
+        else if (!e.target.closest("#menu")) hideMenu();
+      });
+      document.addEventListener("pointerdown", (e) => {
+        if (!e.target.closest("#menu")) hideMenu();
+        hideTooltip();
+      });
+      document.addEventListener("pointerover", (e) => {
+        if (e.pointerType !== "mouse" || grab) return;
+        const node = e.target.closest("[data-tip]");
+        if (!node) return;
+        hideTooltip();
+        tipTimer = setTimeout(() => {
+          if (grab || !node.isConnected || !node.matches(":hover")) return;
+          const t = E("tooltip"),
+            r = node.getBoundingClientRect();
+          t.textContent = node.dataset.tip;
+          t.hidden = false;
+          t.style.left =
+            clip(
+              r.x + r.width / 2 - t.offsetWidth / 2,
+              6,
+              innerWidth - t.offsetWidth - 6,
+            ) + "px";
+          t.style.top =
+            (r.y < 55 ? r.bottom + 7 : r.y - t.offsetHeight - 7) + "px";
+        }, 470);
+      });
+      document.addEventListener("pointerout", hideTooltip);
+      surface.oncontextmenu = (e) => {
+        e.preventDefault();
+        if (grab) return;
+        const n = item(e.target.closest("[data-id]")?.dataset.id);
+        if (n) {
+          if (!selection.includes(n.id)) selectId(n.id, false);
+          render();
+          showMenu(null, moreOptions(), mouse(e));
+        } else showMenu(null, addMenu(), mouse(e));
+      };
+      document.addEventListener("keydown", (e) => {
+        if (
+          editing ||
+          E("info").open ||
+          e.target.matches("input,textarea") ||
+          e.isComposing
+        )
+          return;
+        const key = e.key.toLowerCase(),
+          mod = e.ctrlKey || e.metaKey;
+        if (e.key === "Escape") {
+          e.preventDefault();
+          hideMenu();
+          if (grab) {
+            rollback();
+            pointers.clear();
+            hint("已取消。", 1400);
+            return;
+          }
+          stop(true);
+          choose([]);
+          focusCapture = null;
+          setMode("select");
+          return;
+        }
+        if (grab) return;
+        if (mod) {
+          if (
+            ![
+              "a",
+              "z",
+              "y",
+              "d",
+              "s",
+              "c",
+              "x",
+              "g",
+              "0",
+              "=",
+              "-",
+              "+",
+            ].includes(key)
+          )
+            return;
+          e.preventDefault();
+          if (key === "a")
+            choose([...doc.objects, ...doc.edges].map((n) => n.id));
+          if (key === "z" || key === "y")
+            act(e.shiftKey || key === "y" ? "redo" : "undo");
+          if (key === "d") act("duplicate");
+          if (key === "s") act("save");
+          if (key === "g") act("group");
+          if (key === "c" || key === "x") {
+            copyItems();
+            if (key === "x") removeSelected();
+            else toast("已复制，可在这张白板粘贴。");
+          }
+          if (key === "0") act("pct");
+          if (key === "=" || key === "+") act("plusZoom");
+          if (key === "-") act("minus");
+          return;
+        }
+        if (key === " ") {
+          if (!e.target.closest("button")) {
+            e.preventDefault();
+            space = true;
+            surface.style.cursor = "grab";
+            decorate();
+          }
+          return;
+        }
+        if (e.target.closest("button") && key === "enter") return;
+        const commands = {
+          v: "select",
+          m: "box",
+          p: "draw",
+          l: "line",
+          t: "text",
+          r: "shape",
+          n: "note",
+          k: "task",
+          1: "fit",
+          0: "pct",
+          "?": "help",
+          "=": "plusZoom",
+          "+": "plusZoom",
+          "-": "minus",
+          delete: "delete",
+          backspace: "delete",
+          enter: "editItem",
+        };
+        if (commands[key]) {
+          e.preventDefault();
+          act(commands[key]);
+          return;
+        }
+        if (key.startsWith("arrow") && selection.length) {
+          e.preventDefault();
+          const dir =
+            dirs[
+              { arrowup: "n", arrowright: "e", arrowdown: "s", arrowleft: "w" }[
+                key
+              ]
+            ];
+          if (dir)
+            change(() => {
+              const delta = times(dir, e.shiftKey ? 10 : 1);
+              for (const n of current()) {
+                if (n.kind === "edge") {
+                  for (const side of ["a", "b"])
+                    if (!n[side].id) n[side] = plus(n[side], delta);
+                } else {
+                  n.x += delta.x;
+                  n.y += delta.y;
+                }
+              }
+            }, false);
+        }
+      });
+      document.addEventListener("keyup", (e) => {
+        if (e.code === "Space") {
+          space = false;
+          surface.style.cursor = "";
+          decorate();
+        }
+      });
+      document.addEventListener("paste", (e) => {
+        if (editing || E("info").open) return;
+        const file = e.clipboardData?.files[0],
+          text = e.clipboardData?.getData("text/plain");
+        if (file && file.type.startsWith("image/")) {
+          replaceId = "";
+          importImage(file);
+          return;
+        }
+        if (clipData) {
+          e.preventDefault();
+          change(() => pasteItems());
+          return;
+        }
+        if (text) {
+          e.preventDefault();
+          insert("text", cursorPoint(), false, {
+            text: text.slice(0, 5000),
+            w: 390,
+            h: 130,
+            size: 21,
+          });
+        }
+      });
+      window.addEventListener("blur", () => {
+        if (grab) rollback();
+        pointers.clear();
+        space = false;
+        stop();
+        save();
+      });
+      window.addEventListener("pagehide", save);
+      let vw = innerWidth,
+        vh = innerHeight;
+      window.addEventListener("resize", () => {
+        if (grab) rollback();
+        if (!editing) {
+          camera.x += (innerWidth - vw) / 2;
+          camera.y += (innerHeight - vh) / 2;
+          view();
+          decorate();
+        }
+        vw = innerWidth;
+        vh = innerHeight;
+        hideMenu();
+      });
+      reduced.addEventListener("change", () => {
+        stop();
+        render();
+      });
+      let initial = true;
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE));
+        if (saved && valid(saved.doc)) {
+          doc = saved.doc;
+          if (
+            saved.camera &&
+            [saved.camera.x, saved.camera.y, saved.camera.z].every(
+              Number.isFinite,
+            ) &&
+            saved.camera.z >= 0.02 &&
+            saved.camera.z <= 32 &&
+            saved.vw === innerWidth &&
+            saved.vh === innerHeight
+          ) {
+            camera = saved.camera;
+            initial = false;
+          }
+        }
+      } catch {}
+      setMode("select");
+      if (initial) fit();
+      else {
+        view();
+        saveStatus = "已存本机";
+      }
+      render();
+      if (initial && doc.objects.length && (!compact() || innerHeight > 780))
+        hint("双击改字，拖角缩放。选中箭头可改两端。", 9500);
+    </script>
+  </body>
+</html>

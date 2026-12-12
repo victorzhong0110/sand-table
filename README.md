@@ -2,9 +2,9 @@
 
 一张人和 AI 可以共同读写的白板。把正在想的事情摆出来，选中其中几项，直接问已经连接的 AI。一个对象可以同时出现在不同白板上，内容共享，位置各自独立。
 
-[试试可操作的交互样稿](docs/interaction/README.md) · [下一轮交互设计](docs/kernel-v3/08-interaction.md) · [文档导航](docs/README.md)
+[自由白板样稿](docs/interaction/Sand-Table-Freeform.html) · [上手与实测](docs/interaction/README.md) · [下一轮交互设计](docs/kernel-v3/08-interaction.md) · [文档导航](docs/README.md)
 
-样稿展示画线改关系、拖动数字和打断讲解。它单独运行，下方步骤打开的是当前工作台。
+样稿下载后直接用浏览器打开。点「空白板」从头画，双击改字，拖角点缩放，点箭头改接两端。当前样稿使用本机数据与规则演示。下方命令打开正式工作台。
 
 ## 打开白板
 
