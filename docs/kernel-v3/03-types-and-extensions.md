@@ -348,3 +348,9 @@ PackSpec.derivedIdPrefix 只允许内置包声明，非空、以冒号结尾、�
 默认白板提供者在 MCP 服务中注册；DSH 的资源适配将白板读写交给该服务。外部 DSH native 插件注入 sandTableResources，再用 ctx.effect(() => ctx.sandTableResources.register(provider)) 注册自己的 providerId + namespace；卸载只注销能力。也可使用 registerResourceEffect 适配器。注册表不加载插件、不保存预览或操作历史。声明式数据包只有类型/模板元 Schema，不能注册宿主资源提供者。
 
 默认白板提供者支持 read/open/edit；edit 的 operation 只含 title/set/unset，必须给 operationId 与 expectedRevision。同一实例内同参操作去重、异参重用拒绝；idempotency=process，不自动重试结果未知的请求。跨进程持久确认由 T79 实现，intentId 仍只负责历史分组。注册表 watch 在注销/重装时重建订阅，释放时中止请求并丢弃旧响应。界面当前通过有界预览轮询观察资源变化，组件卸载和工作空间切换释放定时器。
+
+## 内置视角与自定义图形
+
+`base.lens` 是内置受控视图。布局、字段、有限图元和表格公式可由人或 AI 声明。图元坐标限定数字或受限算式，颜色限定六位十六进制形式。外部包不能通过声明取得本视图的受信任操作或注入脚本。`base.observes` 只允许视角作为起点，`base.instance_of` 可连接实际组件与其定义。
+
+详见[视角创作与验证](09-composable-views.md)。

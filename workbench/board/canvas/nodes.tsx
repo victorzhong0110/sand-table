@@ -316,7 +316,7 @@ export function CardNode({ id, selected, data }: NodeProps<CardNodeType>) {
       aria-label={resolved.title}
       data-object-id={data.objectId}
       data-instance-id={instance.id}
-      className={`card component-card material-${material(instance.type)} detail-${detail || "full"} ${selected ? "selected" : ""} ${guide && instance.objectId && !onRoute ? "dimmed" : ""} ${editingHere ? "editing" : ""}`}
+      className={`card component-card ${expanded && kernelType === "base.lens" ? "lens-surface" : expanded && kernelType === "base.board" && !instance.appearance?.coverBlob ? "board-folder" : ""} material-${material(instance.type)} detail-${detail || "full"} ${selected ? "selected" : ""} ${guide && instance.objectId && !onRoute ? "dimmed" : ""} ${editingHere ? "editing" : ""}`}
       onDoubleClick={(event) => {
         const target = event.target as HTMLElement;
         if (target.closest("button, a, input, textarea, select, summary"))

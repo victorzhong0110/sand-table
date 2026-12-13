@@ -68,7 +68,7 @@ export function registerCoreTools(
 
   registrar.tool(
     "sand_types",
-    "List object types, relation kinds and templates. Pass types to get the full JSON Schema and relation slots of specific types before creating or editing them.",
+    "List object types, relation kinds and templates. Pass types to get the full JSON Schema and relation slots of specific types before creating or editing them. For linked views of existing objects or table rows request base.lens. Bind sources by base.observes from the lens, never by copying data.",
     {
       types: z.array(z.string().min(1)).max(20).optional(),
       pack: z.string().min(1).optional(),
@@ -224,7 +224,7 @@ export function registerCoreTools(
 
   registrar.tool(
     "sand_context",
-    "See what the person is looking at now: the open board, the selection, and what they changed since you last called this.",
+    "See what the person is looking at now: the open board, the selection, and what they changed since you last called this. A selection may include subject with the observed objectId, version and optional rowKey picked in a lens. Read that source before editing.",
     { viewId: z.string().min(1).optional() },
     (args, ctx) => context(ctx.db, ctx.actor, args.viewId),
     { readOnly: true },

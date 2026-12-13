@@ -435,3 +435,11 @@ DSH 插件的 `sand_table_publish_artifact` 让 Agent 在已关联的白板轮�
 ### DSH 白板任务的空间选区
 
 宿主提交可携带 `selection {scope, viewId, presentationIds}`。宿主按 `contextVersion` 核对当时的板面，通过已绑定工作空间读取展示和对象版本。关系仅包含目标内的端点，显示未纳入的数量。资源摘要只通过已绑定的对象读，最多 12 条，每条 1000 字，实际读到的版本随 DSH 任务记录保存。恢复读取原任务记录。
+
+## 观察范围与当前指向
+
+`app_bindings` 在内置 `base.lens` 的 `subjects` 槽读取中，额外返回本次结果内可用端点彼此间的直接关系 `links.edges` 和 `truncated`，不沿边扩大权限。观察关系唯一时，来源项附带 `observation`，含该绑定的 ID、版本和属性。表格沿用关联筛选。
+
+`app_view` 的 `select` 允许一个选中展示及可选 `subject` 详情，`sand_context` 返回校验后的 `selection[].subject`。`objectId` 是原件，`version` 是来源版本，`rowKey` 是可选表格行键。人和 AI 都用既有对象、展示和关系命令提交更改。改位置须校验关系版本，改数值须校验原表版本。
+
+详见[视角创作与验证](09-composable-views.md)。

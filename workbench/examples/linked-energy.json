@@ -1,0 +1,142 @@
+{
+  "label": "同一台设备的发电量与日均利用小时",
+  "commands": [
+    {
+      "op": "object.create",
+      "ref": "meter",
+      "type": "base.table",
+      "title": "电站示例 · 单日读数",
+      "data": {
+        "columns": [
+          {
+            "key": "station",
+            "label": "电站",
+            "type": "text"
+          },
+          {
+            "key": "energy",
+            "label": "发电量 kWh",
+            "type": "number"
+          },
+          {
+            "key": "capacity",
+            "label": "装机容量 kW",
+            "type": "number"
+          }
+        ],
+        "rows": [
+          {
+            "key": "north",
+            "cells": {
+              "station": "北坡",
+              "energy": 86,
+              "capacity": 20
+            }
+          },
+          {
+            "key": "east",
+            "cells": {
+              "station": "东港",
+              "energy": 110,
+              "capacity": 50
+            }
+          },
+          {
+            "key": "west",
+            "cells": {
+              "station": "西湾",
+              "energy": 67,
+              "capacity": 15
+            }
+          }
+        ]
+      }
+    },
+    {
+      "op": "presentation.create",
+      "boardId": "$BOARD",
+      "objectId": "@meter",
+      "x": 186,
+      "y": 555,
+      "width": 540,
+      "height": 310
+    },
+    {
+      "op": "object.create",
+      "ref": "total",
+      "type": "base.lens",
+      "title": "哪个电站发电最多？",
+      "data": {
+        "layout": "bars",
+        "label": "station",
+        "value": "energy",
+        "unit": " kWh"
+      }
+    },
+    {
+      "op": "presentation.create",
+      "boardId": "$BOARD",
+      "objectId": "@total",
+      "x": 186,
+      "y": 108,
+      "width": 560,
+      "height": 412
+    },
+    {
+      "op": "relation.create",
+      "kind": "base.observes",
+      "sourceId": "@total",
+      "targetId": "@meter"
+    },
+    {
+      "op": "object.create",
+      "ref": "hours",
+      "type": "base.lens",
+      "title": "每千瓦装机每天发多少电？",
+      "data": {
+        "layout": "free",
+        "label": "station",
+        "formula": "[energy] / [capacity]",
+        "unit": " h",
+        "marks": [
+          {
+            "shape": "line",
+            "x": -55,
+            "y": 0,
+            "w": 110,
+            "h": 0,
+            "paint": "#999996"
+          },
+          {
+            "shape": "rect",
+            "x": -55,
+            "y": -11,
+            "w": "[$value] * 20",
+            "h": 10
+          },
+          {
+            "shape": "text",
+            "x": -55,
+            "y": 20,
+            "field": "station"
+          }
+        ]
+      }
+    },
+    {
+      "op": "presentation.create",
+      "boardId": "$BOARD",
+      "objectId": "@hours",
+      "x": 775,
+      "y": 108,
+      "width": 560,
+      "height": 412
+    },
+    {
+      "op": "relation.create",
+      "kind": "base.observes",
+      "sourceId": "@hours",
+      "targetId": "@meter"
+    }
+  ]
+}

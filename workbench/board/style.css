@@ -2939,3 +2939,64 @@ main.canvas-app {
   margin-top: 4px;
   font: inherit;
 }
+
+/* A nested board without a cover acts as a folder. Keep the entire title draggable. */
+.canvas-app .component-card.board-folder {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  padding: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.canvas-app .board-folder:hover {
+  background: color-mix(in srgb, var(--surface) 45%, transparent);
+  border-color: var(--line);
+}
+.canvas-app .board-folder.selected {
+  border-color: var(--accent);
+}
+.canvas-app .board-folder .generic-card {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 5px 12px;
+  align-content: center;
+  overflow: auto;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.canvas-app .board-folder .generic-card::before {
+  content: "";
+  grid-row: 1 / span 2;
+  align-self: center;
+  height: 35px;
+  border-radius: 5px;
+  clip-path: polygon(0 0, 37% 0, 49% 15%, 100% 15%, 100% 100%, 0 100%);
+  background: linear-gradient(168deg, var(--accent) 0 34%, transparent 35%),
+    linear-gradient(to bottom, color-mix(in srgb, var(--surface) 68%, var(--accent)), color-mix(in srgb, var(--bg) 30%, var(--accent)));
+}
+.canvas-app .board-folder .generic-card strong {
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.canvas-app .board-folder .generic-card button {
+  justify-self: start;
+  border: none;
+  background: none;
+  color: var(--muted);
+  padding: 2px 0;
+  box-shadow: none;
+  font-size: 12px;
+  min-height: 24px;
+}
+.canvas-app .board-folder .generic-card button:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.canvas-app .board-folder:not(.selected):not(:hover):not(:focus-within) .react-flow__handle {
+  opacity: 0;
+}

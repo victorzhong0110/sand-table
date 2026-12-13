@@ -1,0 +1,468 @@
+.canvas-app .component-card.lens-surface.detail-full {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 12px 9px;
+  border: 1px solid transparent;
+  color: var(--ink);
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  overflow: visible;
+  isolation: isolate;
+}
+.canvas-app .component-card.lens-surface.detail-full:hover {
+  border-color: var(--line);
+}
+.canvas-app .component-card.lens-surface.detail-full.selected {
+  border-color: var(--accent);
+}
+.canvas-app .component-card.lens-surface.detail-full .component-chrome {
+  position: relative;
+  inset: auto;
+  display: flex;
+  color: var(--ink);
+  flex: none;
+  gap: 8px;
+  margin: 0 0 5px;
+  height: 26px;
+  overflow: visible;
+  cursor: grab;
+}
+.lens-surface .component-chrome .collapsed-title {
+  margin-right: auto;
+  font-size: 16px;
+  font-weight: 620;
+}
+.canvas-app .component-card.lens-surface .component-chrome::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+}
+.lens-surface .lens[open] {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  border: none;
+  position: relative;
+  inset: auto;
+  max-width: none;
+  max-height: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  color: var(--ink);
+  background: transparent;
+  overflow: auto;
+  font: inherit;
+  line-height: 1.4;
+  container-type: inline-size;
+}
+.lens-surface .lens[open].lens-wide-open {
+  position: fixed;
+  inset: 0;
+  padding: 20px 24px;
+  background: var(--bg);
+  width: 100dvw;
+  height: 100dvh;
+}
+.lens::backdrop {
+  background: var(--bg);
+}
+.lens .lens-tools,
+.lens .lens-options,
+.lens .lens-foot,
+.lens .lens-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  min-width: 0;
+}
+.lens .lens-tools {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.lens .lens-tabs {
+  padding: 3px;
+  gap: 2px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--line) 48%, transparent);
+  min-width: max-content;
+}
+.lens .lens-fill {
+  flex: 1;
+  min-width: 0;
+}
+.lens .lens-foot {
+  min-height: 32px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.lens-surface .lens button {
+  display: inline-flex;
+  gap: 4px;
+  justify-content: center;
+  align-items: center;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  flex: none;
+  align-self: center;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  padding: 5px 9px;
+  box-shadow: none;
+  min-height: 27px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.lens-surface .lens button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.lens-surface .lens button:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+.lens-surface .lens button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 4px #28271c14;
+  font-weight: 600;
+}
+.lens-surface .lens button.lens-primary {
+  color: var(--surface);
+  background: var(--ink);
+}
+.lens-surface .lens .lens-label {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 0 1 auto;
+  color: var(--ink);
+}
+.lens-surface .lens button.lens-label {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--line);
+}
+.lens .lens-foot input[type="range"] {
+  padding: 0;
+  width: min(22cqw, 160px);
+  min-width: 52px;
+  height: 24px;
+  margin: 0 4px;
+  cursor: ew-resize;
+  accent-color: var(--accent);
+  background: none;
+}
+.lens-figure {
+  position: relative;
+  flex: 1;
+  min-height: 128px;
+  overflow: hidden;
+}
+.lens-figure > svg {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--muted);
+  outline: none;
+  touch-action: none;
+}
+.lens-figure text {
+  font: 500 12px system-ui;
+  fill: var(--ink);
+  user-select: none;
+  pointer-events: all;
+}
+.lens-figure .lens-ring text {
+  text-anchor: middle;
+  font-size: 13px;
+  font-weight: 600;
+}
+.lens-figure .lens-ring text:first-child {
+  font-size: 16px;
+}
+.lens-figure .lens-ring text:nth-child(2) {
+  font-size: 11px;
+  fill: var(--muted);
+  font-weight: 400;
+}
+.lens-item {
+  cursor: pointer;
+  transition:
+    opacity 0.16s,
+    transform 0.36s cubic-bezier(0.22, 0.74, 0.22, 1);
+  outline: none;
+}
+.lens-item[data-highlight="true"] text,
+.lens-item:focus-visible text {
+  font-weight: 700;
+}
+.lens-item:focus-visible > :first-of-type,
+.lens-item:focus-visible circle,
+.lens-item:focus-visible path {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.lens-item .lens-point-name {
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.lens-figure svg[data-mode="space"],
+.lens-figure svg[data-mode="space"] .lens-item {
+  cursor: grab;
+}
+.lens-figure svg[data-mode="space"]:active,
+.lens-figure svg[data-mode="space"]:active .lens-item {
+  cursor: grabbing;
+}
+.lens-figure svg[data-mode="space"] .lens-item,
+.lens-figure svg[data-mode="structure"] .lens-item,
+.lens-figure svg[data-mode="path"] .lens-item {
+  transition: opacity 0.16s;
+}
+.lens-figure [data-adjust] {
+  cursor: ew-resize;
+}
+.lens-figure .lens-axis path,
+.lens-baseline {
+  stroke: var(--line);
+  fill: none;
+}
+.lens-figure .lens-traced {
+  color: var(--accent);
+}
+.lens-caption {
+  position: absolute;
+  bottom: 3px;
+  left: 0;
+  font-size: 11px;
+  pointer-events: none;
+  color: var(--muted);
+  background: var(--bg);
+  padding: 1px 4px;
+}
+.lens-settings {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  padding-top: 6px;
+}
+.lens-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 8px;
+  padding: 6px 3px 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.lens-fields label {
+  display: grid;
+  gap: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  min-width: 0;
+}
+.lens-fields .lens-wide {
+  grid-column: 1/-1;
+}
+.lens-fields :is(select, input, textarea) {
+  width: 100%;
+  min-width: 0;
+  background: var(--surface);
+  padding: 5px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.lens-fields textarea {
+  resize: vertical;
+  min-height: 45px;
+  font-family: monospace;
+}
+.lens-options {
+  padding-top: 5px;
+  border-top: 1px solid var(--line);
+}
+.lens-alert,
+.lens-warn {
+  font-size: 12px;
+  color: var(--accent);
+  max-height: 50px;
+  overflow: auto;
+  flex: none;
+  overflow-wrap: anywhere;
+}
+.lens-blank {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.lens-blank b {
+  font-size: 18px;
+  color: var(--ink);
+}
+.lens-detail {
+  position: absolute;
+  inset: 45px 0 40px auto;
+  padding: 12px;
+  max-width: 75%;
+  width: 270px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 6px 18px #28271c0f;
+  border-radius: 12px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.lens-detail .lens-close {
+  float: right;
+}
+.lens-surface .lens-detail button {
+  white-space: normal;
+  text-align: left;
+}
+@container (max-width:460px) {
+  .lens-surface .lens button {
+    font-size: 11px;
+    padding: 4px;
+  }
+  .lens .lens-tools {
+    gap: 1px;
+  }
+  .lens .lens-foot {
+    font-size: 11px;
+  }
+  .lens-surface .lens .lens-tabs {
+    gap: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lens .lens-figure .lens-item {
+    transition: none !important;
+  }
+}
+.reduce-motion .lens .lens-figure .lens-item {
+  transition: none !important;
+}
+
+.lens .lens-figure .lens-item {
+  transition: opacity 0.16s;
+}
+.lens .lens-figure [data-mode="free"] .lens-item,
+.lens .lens-figure [data-mode="path"] .lens-item {
+  cursor: move;
+}
+.lens .lens-callout path,
+.lens .lens-callout circle {
+  pointer-events: none;
+}
+.lens .lens-item:focus-visible polygon,
+.lens .lens-item:focus-visible rect {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.lens .lens-marks {
+  pointer-events: none;
+}
+.lens .lens-figure [data-mode="free"] .lens-marks {
+  pointer-events: visiblePainted;
+}
+.lens-surface .lens .lens-tabs button {
+  padding-inline: 7px;
+}
+.lens button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.lens .lens-figure {
+  user-select: none;
+}
+.lens .lens-foot {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  white-space: nowrap;
+}
+.lens .lens-foot > .lens-fill:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lens .lens-edge-name {
+  font-size: 10px;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 4px;
+  fill: var(--muted);
+  pointer-events: none;
+}
+.lens .lens-traced .lens-edge-name {
+  fill: var(--accent);
+}
+.flow-canvas .lens-surface:not(.selected):not(:hover) .react-flow__handle {
+  opacity: 0;
+}
+.flow-canvas .lens-surface .react-flow__handle {
+  width: 12px;
+  height: 12px;
+}
+.flow-canvas .lens-surface .react-flow__handle-right {
+  right: 0;
+}
+.flow-canvas .lens-surface .react-flow__handle-left {
+  left: 0;
+}
+.lens-zoom {
+  position: absolute;
+  bottom: 2px;
+  right: 3px;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  opacity: 0;
+  pointer-events: none;
+}
+.lens-zoom:focus-within,
+.lens-figure:hover .lens-zoom,
+.lens-zoom[data-magnified] {
+  opacity: 1;
+  pointer-events: auto;
+}
+.lens-surface .lens .lens-zoom button {
+  min-width: 26px;
+  padding: 4px 6px;
+  font-variant-numeric: tabular-nums;
+}
+@media (hover: none) {
+  .lens .lens-zoom {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}

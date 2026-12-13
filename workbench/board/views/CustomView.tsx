@@ -8,6 +8,7 @@ import type {
 } from "../../kernel/index.ts";
 import { createBindings, type BindingSession } from "./bindings.ts";
 import type { TypeSpecView } from "./format.ts";
+
 import { timelineFields } from "../timeline/fields.ts";
 import { customView, useViewRuntime, type ViewProps } from "./registry.tsx";
 import { openObjectPicker, planLinkedComponent } from "./actions.ts";
@@ -104,7 +105,8 @@ export function CustomView({
       )
         throw Error("这个绑定的来源无法打开。");
       if (!runtime.focusObject) throw Error("请在画布里打开这个组件。");
-      await runtime.focusObject(targetId);
+      if (!(await runtime.focusObject(targetId)) && object.type === "base.lens")
+        throw Error("没有找到原件的展示位置。可点名称查看来源详情。");
     },
     async openObjectPicker(key, text) {
       const slot = requireSlot(key);

@@ -318,6 +318,14 @@ export function registerAppTools(
       boardId: z.string().min(1).optional(),
       camera: z.unknown().optional(),
       selection: z.array(z.string().min(1)).max(1200).optional(),
+      subject: z
+        .object({
+          objectId: z.string().min(1),
+          version: z.number().int().positive(),
+          rowKey: z.string().min(1).max(512).optional(),
+        })
+        .strict()
+        .optional(),
       navStack: z.array(z.unknown()).optional(),
     },
     (args, ctx) => {
@@ -347,6 +355,7 @@ export function registerAppTools(
             viewId: args.viewId,
             ...(args.boardId ? { boardId: args.boardId } : {}),
             selection: args.selection,
+            ...(args.subject ? { subject: args.subject } : {}),
           },
           Date.now(),
         );

@@ -3,6 +3,7 @@ export const COMPONENT_RESOURCES = {
   "pdf-worker": { file: "pdf-worker.js", global: "pdfjsWorker" },
   "pdf-api": { file: "pdf-api.js", global: "sandTablePdf" },
   charts: { file: "charts.js", global: "sandTableChart" },
+  lens: { file: "lens.js", global: "sandTableLens", react: true },
   compare: { file: "compare.js", global: "sandTableCompare", react: true },
   "context-views": {
     file: "context-views.js",

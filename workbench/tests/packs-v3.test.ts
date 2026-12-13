@@ -53,6 +53,24 @@ const samples: {
     ],
   },
   {
+    type: "base.lens",
+    ok: [
+      {},
+      {
+        layout: "space",
+        spread: 0.25,
+        marks: [{ shape: "circle", w: "[mass]*2" }],
+      },
+    ],
+    bad: [
+      { layout: "random" },
+      { spread: 2 },
+      { subjects: ["id"] },
+      { marks: [{ shape: "script" }] },
+      { marks: [{ shape: "rect", paint: "url(x)" }] },
+    ],
+  },
+  {
     type: "base.relation_graph",
     ok: [{}, { depth: 3, layout: "radial", kinds: ["base.related"] }],
     bad: [
@@ -595,6 +613,7 @@ test("每个字段都有中文标签和控件，摘要只取可见字段", () =>
     else assert.equal(pack.registerTools, undefined, `${pack.id} 不该注册工具`);
     for (const type of pack.types ?? []) {
       const builtinViews: Record<string, string> = {
+        "base.lens": "lens",
         "base.table": "table",
         "base.chart": "chart",
         "base.filter": "filter",

@@ -1,1 +1,1 @@
-export const { useEffect, useMemo, useRef, useState } = globalThis.sandTableReact;
+export const { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } = globalThis.sandTableReact;

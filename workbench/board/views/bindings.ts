@@ -146,6 +146,9 @@ export function createBindings(
       const slot = slots.find((item) => item.key === sub.slot);
       const relationChanged = event.relations.some(
         (row) =>
+          (slot?.kind === "base.observes" &&
+            (!sub.complete ||
+              (sub.ids.has(row.sourceId) && sub.ids.has(row.targetId)))) ||
           (slot &&
             row.kind === slot.kind &&
             (slot.direction === "out" ? row.sourceId : row.targetId) ===
@@ -211,6 +214,7 @@ export function createBindings(
       return {
         revision: result.revision,
         items: result.items,
+        ...(result.links ? { links: result.links } : {}),
         nextCursor: result.nextCursor,
       };
     },

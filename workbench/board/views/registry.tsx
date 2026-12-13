@@ -32,6 +32,9 @@ import { TableEditor } from "../widgets/table.tsx";
 import { TagsEditor } from "../widgets/tags.tsx";
 import { TextEditor } from "../widgets/text.tsx";
 import { UrlEditor } from "../widgets/url.tsx";
+import { useViewModule } from "../runtime/resources.ts";
+
+import type { LensConfig } from "../lens/model.ts";
 import { FilterView } from "../data/FilterView.tsx";
 import { MetricView } from "../data/MetricView.tsx";
 import { ChartView } from "../data/ChartView.tsx";
@@ -44,6 +47,23 @@ import { MediaComponent, LinkComponent } from "../media/MediaComponent.tsx";
 import type { DownloadFile } from "../media/host.ts";
 import type { TableData } from "../data/table-model.ts";
 
+function LensView(props: ViewProps) {
+  const { loaded, error } = useViewModule("lens");
+  const runtime = useViewRuntime();
+  const graph = useViewModule(
+    "graph-layout",
+    props.object.data.layout === "path",
+  );
+  return loaded && runtime ? (
+    <loaded.LensView
+      {...props}
+      engine={graph.loaded}
+      lens={loaded.lensActions(props, runtime)}
+    />
+  ) : (
+    <p role="status">{error || "正在加载视角…"}</p>
+  );
+}
 export type WidgetProps = {
   value: unknown;
   schema: JsonSchema;
@@ -71,6 +91,25 @@ export type ViewProps = {
     options?: { intentId?: string },
   ) => Promise<CommandResult>;
   bindings: Bindings;
+  lens?: {
+    addBoard(): Promise<void>;
+    compare(config: LensConfig, label: string): Promise<void>;
+    selectSubject(id: string, version: number, rowKey?: string): Promise<void>;
+    pin(
+      source: string,
+      version: number,
+      row: string | undefined,
+      mode: "free" | "path",
+      point?: { x: number; y: number },
+    ): Promise<void>;
+    writeCell(
+      id: string,
+      version: number,
+      row: string,
+      column: string,
+      value: number,
+    ): Promise<void>;
+  };
   timeline?: { addFromBoard(dimension?: Dimension): Promise<number> };
   graph?: {
     read(): Promise<ExpandedBindings>;
@@ -102,6 +141,10 @@ export type ViewProps = {
 export const ViewRuntimeContext = createContext<{
   store: V3Store;
   call: V3Tool;
+  selectSubject?: (
+    presentationId: string,
+    subject: { objectId: string; version: number; rowKey?: string },
+  ) => Promise<void>;
   focusObject?: (objectId: string) => Promise<boolean>;
   downloadFile?: DownloadFile;
   openLink?: (url: string) => void;
@@ -111,6 +154,7 @@ export function useViewRuntime() {
 }
 
 export const customViews: Record<string, (props: ViewProps) => JSX.Element> = {
+  lens: LensView,
   table: TableView,
   chart: ChartView,
   filter: FilterView,

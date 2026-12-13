@@ -189,6 +189,7 @@ export type ResetResult = { reset: true; revision: number };
 
 export type ChangesSinceResult = ChangesResult | ResetResult;
 
+type ViewSubject = { objectId: string; version: number; rowKey?: string };
 export type ContextResult = {
   board: { id: string; title: string } | null;
   selection: {
@@ -196,6 +197,7 @@ export type ContextResult = {
     objectId: string;
     type: string;
     title: string;
+    subject?: ViewSubject;
   }[];
   recentHumanEdits: { label: string; at: number; objectIds: string[] }[];
   otherAgents: {
@@ -219,6 +221,7 @@ export type ViewInput = {
   boardId?: string;
   camera?: unknown;
   selection?: string[];
+  subject?: ViewSubject;
   navStack?: unknown[];
 };
 
@@ -615,7 +618,9 @@ export function context(db: Db, actor: Actor, viewId?: string): ContextResult {
         null,
       );
     const board = view ? liveObject(db, String(view.board_id)) : undefined;
-    const selection = view ? selectionOf(db, view.selection) : [];
+    const selection = view
+      ? selectionOf(db, view.selection, String(view.board_id))
+      : [];
     const seen = Number(
       (
         db
@@ -868,7 +873,7 @@ export function readView(db: Db, viewId: string): ViewState {
     return {
       viewId,
       board: board ? { id: board.id, title: board.title } : null,
-      selection: selectionOf(db, view.selection),
+      selection: selectionOf(db, view.selection, String(view.board_id)),
       camera: parseJson(view.camera, "views", viewId, "camera"),
       navStack: navStackOf(view.nav_stack, viewId),
       revision: revisionOf(db),
@@ -885,7 +890,7 @@ export function setView(db: Db, input: ViewInput, now: number): void {
     );
   const camera =
     input.camera === undefined ? undefined : jsonText(input.camera, "视角");
-  const selection =
+  let selection =
     input.selection === undefined
       ? undefined
       : JSON.stringify(stringList(input.selection, "选中项"));
@@ -910,6 +915,22 @@ export function setView(db: Db, input: ViewInput, now: number): void {
         "找不到这块白板。请从首页重新进入后再切换视角。",
         null,
       );
+    if (input.subject) {
+      if (
+        input.selection?.length !== 1 ||
+        !checkedSubject(db, input.selection[0], input.subject, boardId)
+      )
+        throw new CommandError(
+          "INVALID_DATA",
+          "来源、行或观察关系已改变，请重新选取。",
+          null,
+        );
+      // Older clients read just the string IDs and ignore the optional detail.
+      selection = JSON.stringify([
+        ...input.selection,
+        { subject: input.subject },
+      ]);
+    }
     if (!existing) {
       db.prepare(
         `INSERT INTO views (id, board_id, camera, selection, nav_stack, updated_at)
@@ -1243,7 +1264,45 @@ function cutData(
   return { data: copy, truncated };
 }
 
-function selectionOf(db: Db, raw: unknown) {
+function checkedSubject(
+  db: Db,
+  presentation: string,
+  subject: ViewSubject,
+  boardId: string,
+): ViewSubject | undefined {
+  if (
+    !subject ||
+    typeof subject.objectId !== "string" ||
+    !Number.isSafeInteger(subject.version)
+  )
+    return;
+  const bound = db
+    .prepare(
+      `SELECT 1 FROM presentations p JOIN objects lens ON lens.id=p.object_id
+ JOIN relations r ON r.source_id=lens.id AND r.kind='base.observes'
+ WHERE p.id=? AND p.board_id=? AND p.deleted_rev IS NULL AND lens.deleted_rev IS NULL
+ AND lens.type='base.lens' AND r.target_id=? AND r.deleted_rev IS NULL LIMIT 1`,
+    )
+    .get(presentation, boardId, subject.objectId);
+  if (!bound) return;
+  const obj = liveObject(db, subject.objectId);
+  if (!obj || obj.version !== subject.version) return;
+  const key = subject.rowKey;
+  if (
+    key !== undefined &&
+    (typeof key !== "string" ||
+      obj.type !== "base.table" ||
+      !Array.isArray(obj.data.rows) ||
+      obj.data.rows.filter((r) => r?.key === key).length !== 1)
+  )
+    return;
+  return {
+    objectId: obj.id,
+    version: obj.version,
+    ...(key === undefined ? {} : { rowKey: key }),
+  };
+}
+function selectionOf(db: Db, raw: unknown, boardId: string) {
   const ids = parseJson(raw, "views", "", "selection");
   if (!Array.isArray(ids)) return [];
   const selection: ContextResult["selection"] = [];
@@ -1257,7 +1316,12 @@ function selectionOf(db: Db, raw: unknown) {
     if (row.deleted) continue;
     const object = liveObject(db, row.objectId);
     if (!object) continue;
+    const subject =
+      ids.length === 2 && ids[1]?.subject
+        ? checkedSubject(db, row.id, ids[1].subject, boardId)
+        : undefined;
     selection.push({
+      ...(subject ? { subject } : {}),
       presentationId: row.id,
       objectId: object.id,
       type: object.type,

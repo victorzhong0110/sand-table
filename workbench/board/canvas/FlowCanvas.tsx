@@ -49,6 +49,7 @@ import {
   type PasteMode,
   type PlacedItem,
 } from "./clipboard.ts";
+import { makeLens } from "../lens/model.ts";
 import { ContextMenu, DeleteObjectDialog } from "./ContextMenu.tsx";
 import { selectionForShortcut } from "./selection.ts";
 import {
@@ -1961,6 +1962,49 @@ function FlowSurface({
     closeMenu();
     if (action !== "edit" && action !== "delete-object") restoreFocus();
     switch (action) {
+      case "create-lens": {
+        if (!target) return;
+        const selected = b.instances.filter(
+          (o) =>
+            o.spaceId === view.spaceId &&
+            ids.includes(o.id) &&
+            o.kernelType !== "base.lens" &&
+            o.objectId,
+        );
+        const sources = [...new Set(selected.map((o) => o.objectId!))].map(
+          (id) => ({ id }),
+        );
+        if (!sources.length) {
+          showNotice("请选择要观察的原件。");
+          return;
+        }
+        const x =
+          Math.max(
+            ...selected
+              .filter((o) => o.parentId === target.parentId)
+              .map((o) => o.rect.x + o.rect.width),
+            target.rect.x + target.rect.width,
+          ) + 36;
+        const table =
+          sources.length === 1 && selected[0].kernelType === "base.table";
+        try {
+          const commands = makeLens(
+            view.spaceId,
+            x,
+            target.rect.y,
+            sources,
+            table ? "表格视角" : "选区视角",
+            { layout: table ? "bars" : "structure" },
+            target.parentId,
+          );
+          void call("app_edit", { workspaceId: b.workspaceId, commands })
+            .then(clearFilters)
+            .catch((e: Error) => showNotice(e.message));
+        } catch (e) {
+          showNotice(e instanceof Error ? e.message : "无法创建视角。");
+        }
+        return;
+      }
       case "generate-chart": {
         if (!target?.objectId || target.kernelType !== "base.table") return;
         const source = b.contentObjects.find(
@@ -2424,6 +2468,12 @@ function FlowSurface({
           targetIsFrame:
             b.instances.find((item) => item.id === menu.targetId)?.type ===
             "base.frame",
+          canObserve: b.instances.some(
+            (o) =>
+              menu.ids.includes(o.id) &&
+              !!o.objectId &&
+              o.kernelType !== "base.lens",
+          ),
           targetIsTable:
             b.instances.find((item) => item.id === menu.targetId)
               ?.kernelType === "base.table",
