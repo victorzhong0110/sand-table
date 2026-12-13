@@ -8,6 +8,14 @@ export function Icon({ name, size = 20 }: { name: string; size?: number }) {
     ),
     heading: <path d="M5 3v14M15 3v14M5 10h10" />,
     code: <path d="m6 5-4 5 4 5m8-10 4 5-4 5M12 3 8 17" />,
+    graph: (
+      <>
+        <circle cx="4" cy="10" r="2.5" />
+        <circle cx="15" cy="5" r="2.5" />
+        <circle cx="15" cy="15" r="2.5" />
+        <path d="m6.5 9 6-3m-6 5 6 3" />
+      </>
+    ),
     metric: (
       <>
         <path d="M3 16V8m6 8V3m6 13v-5" />

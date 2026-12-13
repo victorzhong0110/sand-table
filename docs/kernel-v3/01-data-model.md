@@ -207,7 +207,7 @@ CREATE TABLE views (
   id         TEXT PRIMARY KEY,               -- 界面会话的视图 id
   board_id   TEXT NOT NULL,
   camera     TEXT NOT NULL CHECK (json_valid(camera)),     -- {x, y, zoom}
-  selection  TEXT NOT NULL CHECK (json_valid(selection)),  -- 展示 id 数组
+  selection  TEXT NOT NULL CHECK (json_valid(selection)),  -- 展示 id 数组，单选视角时末尾可附 {subject} 详情
   nav_stack  TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(nav_stack)),  -- 进入子白板的路径
   updated_at INTEGER NOT NULL
 );
@@ -460,3 +460,11 @@ base.resource_reference 的 data 仅含可选 note（本地说明，最多 20000
 ### 宿主交付回执（T79）
 
 `delivery_receipts(operation_id TEXT PRIMARY KEY, fingerprint TEXT, result TEXT)` 随 SQLite schema 3 增加。编号与请求指纹是 64 位十六进制 SHA-256，结果是经过内核提交的 CommandResult。迁移现有库时表为空。一次交付的命令、历史及回执在同一事务中提交或回滚。相同编号和指纹返回已有结果，异参报错。撤销可撤回作品，回执继续证明原操作已执行。T25 导出、导入和分叉不携带回执。
+
+## 可组合视角与选区细节
+
+视角用普通对象 `base.lens` 保存布局与字段映射，每次放置仍各有一条展示。`base.observes` 从视角指向来源。局部位置记在这条关系的 `attributes.pins`，使用布局名及可选行键，避免在对象 data 内复制原件或外键。`base.instance_of` 表达实例指向定义，`base.belongs_to` 表达从属。两者与展示父框互相独立。
+
+`views.selection` 保留原有字符串数组。用户点「指给 AI」时，唯一的展示 ID 后可追加 `{subject:{objectId,version,rowKey?}}`。字符串读取者照常忽略附项。写入及读取时核对白板、视角、观察关系、来源版本与唯一行键。来源失效时只丢弃细节，选区仍能指向视角。普通选择覆盖原来的附项。此状态不进历史。
+
+详见[视角创作与验证](09-composable-views.md)。

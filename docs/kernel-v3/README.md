@@ -15,6 +15,7 @@
 | [06-plugin-composition.md](06-plugin-composition.md) | 资源权威、宿主恢复、空间上下文与组合迁移 | 所有人 |
 | [07-plugin-reuse.md](07-plugin-reuse.md) | 已有插件、复用决定、缺口与证据等级 | 做选型和集成的人 |
 | [08-interaction.md](08-interaction.md) | 下一轮提案和真人验收，T90、T86–T88 尚待实施 | 交互、工具和验收负责人 |
+| [09-composable-views.md](09-composable-views.md) | 把同一份内容做成可联动的视角、跨领域示例和验收 | 白板作者与 AI |
 | [tasks/](tasks/README.md) | 任务卡、阶段、分工与流程 | 编码模型按卡执行 |
 
 [仓库审查、交互复测与可操作样稿](../interaction/README.md)提供现状证据。08 的拟议行为随对应任务落地，现行 API 以 01–06 及已合并实现为准。

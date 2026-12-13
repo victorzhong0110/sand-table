@@ -52,35 +52,26 @@ export function useBoundTables(
   return { items, reading, error: bindingError };
 }
 
-export function useConnectedFilters(item?: BindingItem): TableFilter[] {
-  return useMemo(
-    () =>
-      (item?.tableFilters ?? []).flatMap(({ data }) => {
-        const op = (
-          [
-            "eq",
-            "contains",
-            "gt",
-            "lt",
-            "between",
-            "empty",
-            "not_empty",
-          ] as const
-        ).find((value) => value === data.op);
-        if (!op || typeof data.column !== "string") return [];
-        if (op !== "empty" && op !== "not_empty" && data.value === undefined)
-          return [];
-        return [
-          {
-            column: data.column,
-            op,
-            value: data.value as Cell | undefined,
-            upper: data.upper as Cell | undefined,
-          },
-        ];
-      }),
-    [item],
-  );
+export function connectedFilters(item?: BindingItem): TableFilter[] {
+  return (item?.tableFilters ?? []).flatMap(({ data }) => {
+    const op = (
+      ["eq", "contains", "gt", "lt", "between", "empty", "not_empty"] as const
+    ).find((value) => value === data.op);
+    if (!op || typeof data.column !== "string") return [];
+    if (op !== "empty" && op !== "not_empty" && data.value === undefined)
+      return [];
+    return [
+      {
+        column: data.column,
+        op,
+        value: data.value as Cell | undefined,
+        upper: data.upper as Cell | undefined,
+      },
+    ];
+  });
+}
+export function useConnectedFilters(item?: BindingItem) {
+  return useMemo(() => connectedFilters(item), [item]);
 }
 
 export function useDerivedTableSource(bindings: Bindings) {

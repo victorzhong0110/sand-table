@@ -39,6 +39,7 @@ for (const [name, entry] of Object.entries(COMPONENT_RESOURCES)) {
     bundle: true,
     format: "iife",
     minify: true,
+    ...(name === "lens" && { loader: { ".css": "text" as const } }),
     logLevel: "error",
     ...("react" in entry && {
       alias: {

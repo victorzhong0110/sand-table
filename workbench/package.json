@@ -20,6 +20,7 @@
     "package:mcpb": "node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/package-mcpb.ts",
     "test:interaction": "node --disable-warning=ExperimentalWarning --experimental-strip-types tests/interaction.ts",
     "test:performance": "node --disable-warning=ExperimentalWarning --experimental-strip-types tests/performance.ts",
+    "test:lens": "node --disable-warning=ExperimentalWarning --experimental-strip-types tests/lens.ts",
     "test:blank": "node --disable-warning=ExperimentalWarning --experimental-strip-types tests/blank.ts",
     "test:host": "node --disable-warning=ExperimentalWarning --experimental-strip-types tests/host-browser.ts",
     "format:check": "prettier --check \"{board,core,server,local,dev,scripts,tests,kernel,packs,resources}/**/*.{ts,tsx}\"",

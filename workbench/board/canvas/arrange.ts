@@ -428,6 +428,7 @@ export function unframeCommandCount(
 
 export type MenuAction =
   | "edit"
+  | "create-lens"
   | "generate-chart"
   | "compare-selection"
   | "compare-history"
@@ -475,6 +476,7 @@ export function componentMenu(input: {
   alignCount: number;
   targetLocked: boolean;
   targetIsFrame: boolean;
+  canObserve?: boolean;
   targetIsTable?: boolean;
   comparePair?: boolean;
   compareHistory?: boolean;
@@ -503,6 +505,9 @@ export function componentMenu(input: {
       : []),
     { id: "duplicate", label: "再放一份" },
     { id: "clone", label: "复制为独立对象" },
+    ...(input.canObserve
+      ? [{ id: "create-lens" as const, label: "用视角观察" }]
+      : []),
     ...(input.comparePair
       ? [{ id: "compare-selection" as const, label: "比较这两个" }]
       : []),

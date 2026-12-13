@@ -736,7 +736,24 @@ export function CanvasShell({
           <ViewRuntimeContext.Provider
             value={
               viewRuntime
-                ? { ...viewRuntime, focusObject, downloadFile, openLink }
+                ? {
+                    ...viewRuntime,
+                    focusObject,
+                    downloadFile,
+                    openLink,
+                    async selectSubject(id, subject) {
+                      const result = await operate({
+                        kind: "select",
+                        ids: [id],
+                        subject,
+                        reportError: true,
+                      });
+                      if (result !== true)
+                        throw Error(
+                          result?.error?.message ?? "无法选取来源，请重试。",
+                        );
+                    },
+                  }
                 : null
             }
           >

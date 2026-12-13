@@ -3,6 +3,8 @@ import {
   Fragment,
   useContext,
   useEffect,
+  useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -24,6 +26,8 @@ type ChunkRead = (
 }>;
 
 type ViewModules = {
+  "graph-layout": typeof import("@dagrejs/dagre");
+  lens: typeof import("../lens/LensView.tsx");
   "context-views": typeof import("../context/ContextPanel.tsx");
   compare: typeof import("../compare/CompareView.tsx");
   "media-views": typeof import("../media/MediaView.tsx");
@@ -38,6 +42,8 @@ const globals = globalThis as typeof globalThis & {
     Fragment: typeof Fragment;
     jsx: typeof jsx;
     jsxs: typeof jsxs;
+    useId: typeof useId;
+    useLayoutEffect: typeof useLayoutEffect;
     useEffect: typeof useEffect;
     useMemo: typeof useMemo;
     useRef: typeof useRef;
@@ -192,12 +198,15 @@ export function useComponentRuntime() {
   return useContext(ComponentRuntimeContext);
 }
 
-export function useViewModule<K extends keyof ViewModules>(name: K) {
+export function useViewModule<K extends keyof ViewModules>(
+  name: K,
+  enabled = true,
+) {
   const runtime = useComponentRuntime();
   const [loaded, setLoaded] = useState<ViewModules[K]>();
   const [error, setError] = useState("");
   useEffect(() => {
-    if (!runtime) return;
+    if (!runtime || !enabled) return;
     // Bind to the renderer that mounted this view. PDF-only callers may bundle
     // the resource loader independently inside the same document.
     globals.sandTableReact ??= {
@@ -205,6 +214,8 @@ export function useViewModule<K extends keyof ViewModules>(name: K) {
       jsx,
       jsxs,
       useEffect,
+      useId,
+      useLayoutEffect,
       useMemo,
       useRef,
       useState,
@@ -223,6 +234,6 @@ export function useViewModule<K extends keyof ViewModules>(name: K) {
       },
     );
     return () => controller.abort();
-  }, [runtime, name]);
+  }, [runtime, name, enabled]);
   return { loaded, error };
 }

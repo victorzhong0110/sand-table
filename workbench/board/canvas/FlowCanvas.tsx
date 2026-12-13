@@ -49,6 +49,7 @@ import {
   type PasteMode,
   type PlacedItem,
 } from "./clipboard.ts";
+import { makeLens } from "../lens/model.ts";
 import { ContextMenu, DeleteObjectDialog } from "./ContextMenu.tsx";
 import { selectionForShortcut } from "./selection.ts";
 import {
@@ -84,6 +85,8 @@ import {
   planJump,
   planReturn,
   pushFrame,
+  rectFullyVisible,
+  type FlowRect,
   type NavFrame,
 } from "./navigation.ts";
 import { v3TypeOf } from "../data-client/adapter.ts";
@@ -330,6 +333,11 @@ function FlowSurface({
   const boardRef = useRef(b);
   boardRef.current = b;
   const viewportRef = useRef(viewport);
+  const fitted = useRef<{
+    camera: Viewport;
+    bounds: FlowRect;
+    save: boolean;
+  } | null>(null);
   viewportRef.current = viewport;
   const operateRef = useRef(operate);
   operateRef.current = operate;
@@ -769,8 +777,9 @@ function FlowSurface({
 
   useEffect(() => {
     if (!view || !b.workspaceId) return;
-    let cancelled = false;
+    fitted.current = null;
     const switching = booted.current;
+    booted.current = true;
     if (switching) {
       dropBoardWrites();
       touched.current = false;
@@ -787,45 +796,35 @@ function FlowSurface({
         save: true,
         hold: true,
       });
-      return () => {
-        cancelled = true;
-      };
+      return;
     }
-    const count = onBoard.length;
+    if (!switching && touched.current) return;
     const space = b.spaces.find((item) => item.id === view.spaceId);
     const isHome = !space?.parentId;
-    const apply = (camera: Viewport | null) => {
-      if (cancelled) return;
-      if (!switching && touched.current) return;
-      const entered = enterBoard({
-        touched: touched.current,
-        camera,
-        isHome,
-        presentationCount: count,
-      });
-      touched.current = entered.touched;
-      clearTimeout(cameraTimer.current);
-      cameraTimer.current = 0;
-      setViewport(entered.viewport);
-      if (!entered.fit) {
-        if (switching) scheduleCamera(entered.viewport);
-        return;
-      }
-      requestAnimationFrame(() => {
-        void flow.fitView({ padding: 0.2, duration: 0 }).then((fitted) => {
-          if (!fitted || cancelled) return;
-          if (!switching && touched.current) return;
-          const next = flow.getViewport();
-          setViewport(next);
-          scheduleCamera(next);
-        });
-      });
-    };
-    booted.current = true;
-    apply(isUnsetViewport(view.camera) ? null : view.camera);
-    return () => {
-      cancelled = true;
-    };
+    const camera = isUnsetViewport(view.camera) ? null : view.camera;
+    const entered = enterBoard({
+      touched: touched.current,
+      camera,
+      isHome,
+      presentationCount: onBoard.length,
+    });
+    touched.current = entered.touched;
+    clearTimeout(cameraTimer.current);
+    cameraTimer.current = 0;
+    const pairedHome =
+      !camera &&
+      isHome &&
+      onBoard.filter((item) => item.kernelType === "base.lens").length > 1;
+    const next =
+      (entered.fit || pairedHome
+        ? cameraFor(
+            onBoard,
+            pairedHome ? entered.viewport : undefined,
+            pairedHome,
+          )
+        : null) ?? entered.viewport;
+    setViewport(next);
+    if (switching || entered.fit) scheduleCamera(next);
   }, [view?.spaceId, b.workspaceId]);
 
   useEffect(() => {
@@ -1020,19 +1019,29 @@ function FlowSurface({
     ? `${b.guideFocus.guideId}:${b.guideFocus.step}`
     : "";
 
-  const fit = (instances: Board["instances"][number][]) => {
-    if (!instances.length) return;
-    void flow
-      .fitView({
-        padding: 0.2,
-        duration: 0,
-        nodes: instances.map((item) => ({ id: item.id })),
-      })
-      .then((fitted) => {
-        if (!fitted) return;
-        const next = flow.getViewport();
-        setView(next, true);
-      });
+  // 视口由白板控制。直接按白板坐标取景，避免从 React Flow 读回上一次的变换。
+  const cameraFor = (
+    instances: Board["instances"][number][],
+    current?: Viewport,
+    followPanels = false,
+  ) => {
+    const bounds = contentBounds(instances.map(placedRect));
+    if (!bounds) return null;
+    const usable = area(true);
+    if (current && rectFullyVisible(current, bounds, usable)) return current;
+    const camera = frameCamera(bounds, usable);
+    if (followPanels) fitted.current = { camera, bounds, save: !current };
+    return camera;
+  };
+
+  const fit = (
+    instances: Board["instances"][number][],
+    followPanels = false,
+  ) => {
+    const next = cameraFor(instances, undefined, followPanels);
+    if (!next) return;
+    stopAnimation(false);
+    setView(next, true);
   };
 
   useEffect(() => {
@@ -1058,37 +1067,23 @@ function FlowSurface({
     return () => clearTimeout(timer);
   }, [query, kind, scope, view?.spaceId]);
 
+  let positions: Map<string, ArrangeItem> | undefined;
   const placedRect = (instance: Board["instances"][number]) => {
     const rect = displayRect(instance);
     if (!view || !instance.parentId) return rect;
-    const items: ArrangeItem[] = [];
-    for (const item of b.instances) {
-      if (item.spaceId !== view.spaceId) continue;
-      items.push({
-        id: item.id,
-        parentId: item.parentId ?? null,
-        x: item.rect.x,
-        y: item.rect.y,
-        width: item.rect.width,
-        height: item.rect.height,
-        z: item.z ?? 0,
-        locked: item.rect.pinned,
-      });
-    }
-    const origin = boardOrigin(
-      instance.id,
-      new Map(items.map((item) => [item.id, item])),
-    );
-    return { ...rect, x: origin.x, y: origin.y };
+    positions ??= new Map(boardItems.map((item) => [item.id, item]));
+    return { ...rect, ...boardOrigin(instance.id, positions) };
   };
 
-  const area = () => {
+  const area = (fitting = false) => {
     const element = canvas.current;
     const width = element?.clientWidth || 900;
     const height = element?.clientHeight || 660;
+    const limit =
+      fitting && insets.left + insets.right < width ? width : width * 0.32;
     return {
-      left: Math.min(insets.left, width * 0.32),
-      right: width - Math.min(insets.right, width * 0.32),
+      left: Math.min(insets.left, limit),
+      right: width - Math.min(insets.right, limit),
       top: insets.top,
       bottom: height - insets.bottom,
     };
@@ -1097,6 +1092,23 @@ function FlowSurface({
   useEffect(() => {
     const requested = lastFocusRevision.current !== focusRevision;
     lastFocusRevision.current = focusRevision;
+    // 面板改变可用宽度时保留整幅构图。用户平移或缩放后，视口引用已改变。
+    const frame = fitted.current;
+    if (
+      !requested &&
+      frame?.camera === viewportRef.current &&
+      !navHold.current &&
+      !animation.current &&
+      !dragging.current.size
+    ) {
+      const next = frameCamera(frame.bounds, area(true));
+      const prev = frame.camera;
+      if (prev.x !== next.x || prev.y !== next.y || prev.zoom !== next.zoom) {
+        fitted.current = { ...frame, camera: next };
+        setView(next, frame.save);
+        return;
+      }
+    }
     if (
       !requested &&
       holdSelection.current &&
@@ -1961,6 +1973,49 @@ function FlowSurface({
     closeMenu();
     if (action !== "edit" && action !== "delete-object") restoreFocus();
     switch (action) {
+      case "create-lens": {
+        if (!target) return;
+        const selected = b.instances.filter(
+          (o) =>
+            o.spaceId === view.spaceId &&
+            ids.includes(o.id) &&
+            o.kernelType !== "base.lens" &&
+            o.objectId,
+        );
+        const sources = [...new Set(selected.map((o) => o.objectId!))].map(
+          (id) => ({ id }),
+        );
+        if (!sources.length) {
+          showNotice("请选择要观察的原件。");
+          return;
+        }
+        const x =
+          Math.max(
+            ...selected
+              .filter((o) => o.parentId === target.parentId)
+              .map((o) => o.rect.x + o.rect.width),
+            target.rect.x + target.rect.width,
+          ) + 36;
+        const table =
+          sources.length === 1 && selected[0].kernelType === "base.table";
+        try {
+          const commands = makeLens(
+            view.spaceId,
+            x,
+            target.rect.y,
+            sources,
+            table ? "表格视角" : "选区视角",
+            { layout: table ? "bars" : "structure" },
+            target.parentId,
+          );
+          void call("app_edit", { workspaceId: b.workspaceId, commands })
+            .then(clearFilters)
+            .catch((e: Error) => showNotice(e.message));
+        } catch (e) {
+          showNotice(e instanceof Error ? e.message : "无法创建视角。");
+        }
+        return;
+      }
       case "generate-chart": {
         if (!target?.objectId || target.kernelType !== "base.table") return;
         const source = b.contentObjects.find(
@@ -2424,6 +2479,12 @@ function FlowSurface({
           targetIsFrame:
             b.instances.find((item) => item.id === menu.targetId)?.type ===
             "base.frame",
+          canObserve: b.instances.some(
+            (o) =>
+              menu.ids.includes(o.id) &&
+              !!o.objectId &&
+              o.kernelType !== "base.lens",
+          ),
           targetIsTable:
             b.instances.find((item) => item.id === menu.targetId)
               ?.kernelType === "base.table",
@@ -2757,7 +2818,7 @@ function FlowSurface({
               >
                 +
               </button>
-              <button onClick={() => fit(filtered)}>适应</button>
+              <button onClick={() => fit(filtered, true)}>适应</button>
               <button
                 onClick={() => {
                   setView({ ...DEFAULT_VIEWPORT }, true);

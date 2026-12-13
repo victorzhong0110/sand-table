@@ -2,7 +2,7 @@
 
 设计依据：`docs/kernel-v3/00-decisions.md` 到 `06-plugin-composition.md`；复用证据见 `07-plugin-reuse.md`。
 
-[本轮审查](../../interaction/README.md) · [下一轮从 T90 自由编辑开始](T90-direct-editing.md) · [交互验收](../08-interaction.md)
+[本轮审查](../../interaction/README.md) · [可组合视角](T91-composable-views.md) · [自由编辑](T90-direct-editing.md) · [交互验收](../08-interaction.md)
 
 ## 角色
 
@@ -43,6 +43,7 @@
 |---|---|---|---|
 | [T85](T85-interaction-direction.md) | 审查交互路径与下一轮验收 | chatgpt | T83、T84 |
 | [T89](T89-freeform-board.md) | 自由编辑白板样稿 | chatgpt | T85 |
+| [T91](T91-composable-views.md) | 同一份内容的可组合视角 | chatgpt | T89、T40、T48、T49 |
 | [T90](T90-direct-editing.md) | 在正式白板上直接编辑图中的元素 | 待分配 | T89、T30、T33 |
 | [T86](T86-selection-snapshot.md) | 让 AI 读到发问时指着的对象 | 待分配 | T85、T80、T90 |
 | [T87](T87-board-playback.md) | 在原对象上播放可打断的讲解 | 待分配 | T86、T72 |

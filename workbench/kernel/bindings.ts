@@ -32,12 +32,18 @@ export type BindingItem = {
   source: ObjectSource | null;
   unavailable?: string;
   migrationError?: string;
+  observation?: {
+    id: string;
+    version: number;
+    attributes: Record<string, unknown>;
+  };
   tableFilters?: { id: string; data: Record<string, unknown> }[];
   tableConsumers?: { id: string; title: string }[];
   tableSource?: string;
   chartScopes?: { id: string; keys: string[] | null }[];
 };
 export type BindingsResult = {
+  links?: { edges: GraphEdge[]; truncated: boolean };
   revision: number;
   items: BindingItem[];
   nextCursor: string | null;
@@ -51,6 +57,7 @@ export type GraphNode = {
   depth: number;
 };
 export type GraphEdge = {
+  label?: string;
   id: string;
   kind: string;
   title: string;
@@ -220,6 +227,60 @@ function activeRowScope(value: unknown): string[] | null {
     : null;
 }
 
+type EdgeRow = Omit<GraphEdge, "title">;
+function observations(db: Db, id: string, targets: string[]) {
+  const rows = db
+    .prepare(
+      `SELECT id, target_id AS target,version,attributes FROM relations
+ WHERE source_id=? AND kind='base.observes' AND deleted_rev IS NULL
+ AND target_id IN (SELECT value FROM json_each(?)) ORDER BY id`,
+    )
+    .all(id, JSON.stringify(targets)) as {
+    id: string;
+    target: string;
+    version: number;
+    attributes: string;
+  }[];
+  const out = new Map<string, BindingItem["observation"]>();
+  // An ambiguous observation must not silently edit one of several relations.
+  for (const { target, id, attributes, version } of rows)
+    out.set(
+      target,
+      out.has(target)
+        ? undefined
+        : { id, version, attributes: JSON.parse(attributes) },
+    );
+  return out;
+}
+function withinPage(
+  db: Db,
+  ids: string[],
+  activeKinds: Map<string, string>,
+  labels = false,
+) {
+  const endpoints = JSON.stringify(ids);
+  const relationKinds = JSON.stringify([...activeKinds.keys()]);
+  const edges = db
+    .prepare(
+      `SELECT id, kind, source_id AS sourceId, target_id AS targetId, status
+         ${labels ? ", CASE WHEN json_type(attributes, '$.label') = 'text' THEN substr(json_extract(attributes, '$.label'),1,80) END AS label" : ""}
+         FROM relations WHERE deleted_rev IS NULL
+           AND source_id IN (SELECT value FROM json_each(?))
+           AND target_id IN (SELECT value FROM json_each(?))
+           AND kind IN (SELECT value FROM json_each(?))
+         ORDER BY id LIMIT ?`,
+    )
+    .all(endpoints, endpoints, relationKinds, EDGE_LIMIT + 1) as EdgeRow[];
+  return {
+    edges: edges.slice(0, EDGE_LIMIT).map(({ label, ...edge }) => ({
+      ...edge,
+      ...(label ? { label } : {}),
+      title: activeKinds.get(edge.kind)!,
+    })),
+    truncated: edges.length > EDGE_LIMIT,
+  };
+}
+
 export function readBindings(
   db: Db,
   registry: Registry,
@@ -246,15 +307,48 @@ export function readBindings(
       .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     const page = selected.slice(0, limit);
     const reader = object(db, input.objectId)?.type;
+    const lens =
+      reader === "base.lens" &&
+      input.slot === "subjects" &&
+      registry.getPack("base")?.kind === "builtin";
+    const observed = lens
+      ? observations(
+          db,
+          input.objectId,
+          page.map((r) => r.id),
+        )
+      : undefined;
     const dataView =
+      lens ||
       (reader === "base.table" && input.slot === "self") ||
       ((reader === "base.chart" || reader === "base.metric") &&
         input.slot === "source");
     return {
       revision: revision(db),
+      ...(lens
+        ? {
+            links: withinPage(
+              db,
+              page
+                .filter((row) => !available(db, registry, row) && !row.deleted)
+                .map((row) => row.id),
+              new Map(
+                registry
+                  .listPacks()
+                  .filter(({ spec }) => isPackEnabled(db, spec.id))
+                  .flatMap(({ spec }) => spec.relationKinds ?? [])
+                  .filter((r) => r.kind !== "base.observes")
+                  .map((r) => [r.kind, r.title]),
+              ),
+              true,
+            ),
+          }
+        : {}),
       items: page.map((row) => {
         const item = readItem(db, registry, row, input.fields);
         if (item.unavailable) return item;
+        const observation = observed?.get(row.id);
+        if (observation) item.observation = observation;
         if (
           reader === "base.chart" &&
           row.type === "base.chart" &&
@@ -344,7 +438,7 @@ export function expandBindings(
     const nodeTypes = JSON.stringify([...icons.keys()]);
     const relationKinds = JSON.stringify([...activeKinds.keys()]);
     type NodeRow = Omit<GraphNode, "depth" | "icon">;
-    type EdgeRow = Omit<GraphEdge, "title">;
+
     const centers = db
       .prepare(
         `SELECT DISTINCT o.id, o.title, o.type, o.version
@@ -398,25 +492,13 @@ export function expandBindings(
       ) as NodeRow[];
       ({ frontier, overflow: truncated } = add(rows, level));
     }
-    const endpoints = JSON.stringify([...nodes.keys()]);
-    const edges = db
-      .prepare(
-        `SELECT id, kind, source_id AS sourceId, target_id AS targetId, status
-         FROM relations WHERE deleted_rev IS NULL
-           AND source_id IN (SELECT value FROM json_each(?))
-           AND target_id IN (SELECT value FROM json_each(?))
-           AND kind IN (SELECT value FROM json_each(?))
-         ORDER BY id LIMIT ?`,
-      )
-      .all(endpoints, endpoints, relationKinds, EDGE_LIMIT + 1) as EdgeRow[];
+    const within = withinPage(db, [...nodes.keys()], activeKinds);
     return {
       revision: revision(db),
       nodes: [...nodes.values()],
-      edges: edges
-        .slice(0, EDGE_LIMIT)
-        .map((edge) => ({ ...edge, title: activeKinds.get(edge.kind)! })),
+      edges: within.edges,
       kinds,
-      truncated: truncated || edges.length > EDGE_LIMIT,
+      truncated: truncated || within.truncated,
     };
   });
 }

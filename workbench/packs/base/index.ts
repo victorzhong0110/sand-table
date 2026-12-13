@@ -10,6 +10,7 @@
 // v2 的占位值不留：内容字段不写 default，配置类默认值写在 x-sand-default，
 // 没填就是字段不存在。
 
+import { lens } from "./lens.ts";
 import {
   MEDIA_CROP_SCHEMA,
   type JsonSchema,
@@ -345,6 +346,7 @@ export const basePack: PackSpec = {
         },
       ],
     },
+    lens,
     {
       type: "base.relation_graph",
       title: "关系图",
@@ -1304,6 +1306,19 @@ export const basePack: PackSpec = {
     },
   ],
   relationKinds: [
+    {
+      kind: "base.observes",
+      title: "观察",
+      inverseTitle: "由视角观察",
+      allowsInferred: false,
+      sourceTypes: ["base.lens"],
+    },
+    {
+      kind: "base.instance_of",
+      title: "实例化自",
+      inverseTitle: "实例",
+      allowsInferred: false,
+    },
     {
       kind: "base.filters",
       title: "筛选",
