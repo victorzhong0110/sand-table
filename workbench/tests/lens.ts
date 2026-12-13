@@ -245,6 +245,57 @@ try {
   await commit(peerId, "layout", "structure");
   await page.mouse.move(40, 45);
   await snap("two");
+  await page.setViewportSize({ width: 1100, height: 750 });
+  await f.getByRole("button", { name: "适应", exact: true }).click();
+  const visibleTogether = async () => {
+    const boxes = await Promise.all([
+      lens.boundingBox(),
+      peer.boundingBox(),
+      table.boundingBox(),
+    ]);
+    return boxes.every(
+      (box) =>
+        box &&
+        box.x >= 0 &&
+        box.x + box.width <= 1100.5 &&
+        box.y >= 0 &&
+        box.y + box.height <= 750.5,
+    );
+  };
+  await wait(visibleTogether, "并排视角和原表应同时完整可见");
+  const settings = f.getByRole("dialog", { name: "设置", exact: true });
+  const openSettings = button(f.locator(".app-rail"), "设置");
+  const browse = f.getByRole("button", { name: "浏览", exact: true });
+  const transform = () =>
+    f
+      .locator(".react-flow__viewport")
+      .evaluate((el) => el.getAttribute("style"));
+  const fitted = await transform();
+  await openSettings.click();
+  await settings.waitFor();
+  await wait(async () => {
+    const box = await settings.boundingBox();
+    const left = await lens.boundingBox();
+    return (
+      !!box &&
+      !!left &&
+      left.x >= box.x + box.width &&
+      (await visibleTogether())
+    );
+  }, "适应后打开面板应为两幅图留出完整空间");
+  await browse.click();
+  await wait(async () => (await transform()) === fitted, "收起面板后恢复构图");
+  await button(f.locator(".zoom"), "缩小").click();
+  await wait(async () => (await transform()) !== fitted, "手动缩小");
+  const adjusted = await transform();
+  await openSettings.click();
+  await settings.waitFor();
+  assert.equal(await transform(), adjusted);
+  await browse.click();
+  await settings.waitFor({ state: "detached" });
+  assert.equal(await transform(), adjusted);
+  await page.setViewportSize({ width: 1512, height: 985 });
+  await f.getByRole("button", { name: "复位", exact: true }).click();
   await row(peer, "cell").press("Enter");
   await marked(lens, "cell");
   await button(peer, "数值").click();
@@ -322,7 +373,21 @@ try {
   console.log("接管", paused, "正常播放、减少动效、旋转均通过");
   await button(peer, "全屏查看").click();
   await peer.locator("dialog:modal").waitFor();
+  const desktop = page.viewportSize()!;
+  await page.setViewportSize({ width: 390, height: 844 });
+  const header = peer.locator(".lens-tools");
+  const title = await header.locator("strong").boundingBox();
+  const tabs = await header.locator(".lens-tabs").boundingBox();
+  assert.ok(
+    title && tabs && tabs.y >= title.y + title.height,
+    "窄屏标题和布局切换分行",
+  );
+  assert.ok(
+    await header.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    "窄屏无需横滚工具栏",
+  );
   await button(peer, "自由").click();
+  await page.setViewportSize(desktop);
   await commit(peerId, "layout", "free");
   await button(peer, "映射").click();
   await peer.locator('[name="formula"]').fill("[mass] * 2");
@@ -421,8 +486,11 @@ try {
   const restored = await snapshot();
   assert.deepEqual(binding(restored).attributes.pins[0], pin);
   assert.deepEqual(find(restored, created.parts).data, before.data);
+  await page.setViewportSize({ width: 1100, height: 750 });
   await page.reload();
   await mode(peer, "free");
+  await wait(visibleTogether, "首次打开导入的并排视角应完整可见");
+  await page.setViewportSize({ width: 1512, height: 985 });
   await row(peer, "cell").locator('.lens-marks circle[r="18"]').waitFor();
   console.log("重开、返回原件、右键创建、单步撤销、导入导出通过");
   const { created: g } = await call("sand_edit", {

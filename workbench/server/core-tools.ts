@@ -226,7 +226,7 @@ export function registerCoreTools(
     "sand_context",
     "See what the person is looking at now: the open board, the selection, and what they changed since you last called this. A selection may include subject with the observed objectId, version and optional rowKey picked in a lens. Read that source before editing.",
     { viewId: z.string().min(1).optional() },
-    (args, ctx) => context(ctx.db, ctx.actor, args.viewId),
+    (args, ctx) => context(ctx.db, ctx.actor, args.viewId, ctx.registry),
     { readOnly: true },
   );
 

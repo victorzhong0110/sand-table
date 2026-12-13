@@ -9,6 +9,7 @@ import {
   syncPacks,
   openWorkspaceDb,
   readBindings,
+  readView,
   context,
   setView,
   undo,
@@ -46,7 +47,7 @@ function setup(t: TestContext) {
     applyCommands(db, registry, { actor, commands });
   const read = (objectId: string, ids?: string[]) =>
     readBindings(db, registry, { objectId, slot: "subjects", ids });
-  return { db, edit, read, actor };
+  return { db, edit, read, actor, registry };
 }
 const make = (ref: string, type = "base.note", title = ref): Command => ({
   op: "object.create",
@@ -280,6 +281,81 @@ test("指给 AI 的行须属于选中展示所观察的对象，换版本或换�
   setView(db, { ...select, subject }, 3);
   edit([{ op: "object.update", id: c.t, title: "更新" }]);
   assert.equal(chosen().subject, undefined);
+});
+
+test("旧表格可按视角里显示的行键指给 AI，读写选区不改变原表", (t) => {
+  const { db, edit, actor, registry, read } = setup(t);
+  const { created: c } = edit([
+    make("board", "base.board"),
+    make("lens", "base.lens"),
+    {
+      op: "object.create",
+      type: table.type,
+      title: table.title,
+      ref: "old",
+      data: table.data,
+    },
+    {
+      op: "presentation.create",
+      ref: "p",
+      objectId: "@lens",
+      boardId: "@board",
+      x: 0,
+      y: 0,
+      width: 560,
+      height: 412,
+    },
+    link("@lens", "@old", "base.observes"),
+  ]);
+  db.prepare("UPDATE objects SET type_version = 1, data = ? WHERE id = ?").run(
+    JSON.stringify({
+      columns: ["部件", "克"],
+      rows: [
+        ["电池", 72],
+        ["电池", 53],
+      ],
+    }),
+    c.old,
+  );
+  const raw = () => db.prepare("SELECT * FROM objects WHERE id = ?").get(c.old);
+  const before = raw();
+  const nodes = sceneOf(read(c.lens), { label: "c1", value: "c2" }).nodes;
+  assert.deepEqual(
+    nodes.map((n) => [n.row, n.amount]),
+    [
+      ["r1", 72],
+      ["r2", 53],
+    ],
+  );
+  const subject = {
+    objectId: c.old,
+    version: nodes[1].source.version,
+    rowKey: nodes[1].row!,
+  };
+  const selected = {
+    viewId: "legacy",
+    boardId: c.board,
+    selection: [c.p],
+    subject,
+  };
+  setView(db, selected, 1, registry);
+  assert.deepEqual(
+    readView(db, selected.viewId, registry).selection[0].subject,
+    subject,
+  );
+  assert.deepEqual(
+    context(db, actor, selected.viewId, registry).selection[0].subject,
+    subject,
+  );
+  assert.throws(() =>
+    setView(
+      db,
+      { ...selected, subject: { ...subject, rowKey: "r3" } },
+      2,
+      registry,
+    ),
+  );
+  assert.deepEqual(raw(), before);
 });
 
 test("不改渲染器加载跨领域示例，发电量与利用小时的排序不同", (t) => {

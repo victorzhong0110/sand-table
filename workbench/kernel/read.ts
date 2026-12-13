@@ -601,7 +601,12 @@ export function changesSince(
   });
 }
 
-export function context(db: Db, actor: Actor, viewId?: string): ContextResult {
+export function context(
+  db: Db,
+  actor: Actor,
+  viewId?: string,
+  registry?: Registry,
+): ContextResult {
   return transaction(db, () => {
     const view = viewId
       ? (db.prepare("SELECT * FROM views WHERE id = ?").get(viewId) as
@@ -619,7 +624,7 @@ export function context(db: Db, actor: Actor, viewId?: string): ContextResult {
       );
     const board = view ? liveObject(db, String(view.board_id)) : undefined;
     const selection = view
-      ? selectionOf(db, view.selection, String(view.board_id))
+      ? selectionOf(db, view.selection, String(view.board_id), registry)
       : [];
     const seen = Number(
       (
@@ -859,7 +864,11 @@ export type ViewState = {
  * 只读：不碰 agent_reads，也不改视角。sand_context 会推进 Agent 的读取游标，
  * 界面读视角不能顺带推进——那是两回事。
  */
-export function readView(db: Db, viewId: string): ViewState {
+export function readView(
+  db: Db,
+  viewId: string,
+  registry?: Registry,
+): ViewState {
   return readOnly(db, () => {
     const view = db.prepare("SELECT * FROM views WHERE id = ?").get(viewId) as
       Record<string, unknown> | undefined;
@@ -873,7 +882,12 @@ export function readView(db: Db, viewId: string): ViewState {
     return {
       viewId,
       board: board ? { id: board.id, title: board.title } : null,
-      selection: selectionOf(db, view.selection, String(view.board_id)),
+      selection: selectionOf(
+        db,
+        view.selection,
+        String(view.board_id),
+        registry,
+      ),
       camera: parseJson(view.camera, "views", viewId, "camera"),
       navStack: navStackOf(view.nav_stack, viewId),
       revision: revisionOf(db),
@@ -881,7 +895,12 @@ export function readView(db: Db, viewId: string): ViewState {
   });
 }
 
-export function setView(db: Db, input: ViewInput, now: number): void {
+export function setView(
+  db: Db,
+  input: ViewInput,
+  now: number,
+  registry?: Registry,
+): void {
   if (!input.viewId)
     throw new CommandError(
       "INVALID_DATA",
@@ -918,7 +937,13 @@ export function setView(db: Db, input: ViewInput, now: number): void {
     if (input.subject) {
       if (
         input.selection?.length !== 1 ||
-        !checkedSubject(db, input.selection[0], input.subject, boardId)
+        !checkedSubject(
+          db,
+          input.selection[0],
+          input.subject,
+          boardId,
+          registry,
+        )
       )
         throw new CommandError(
           "INVALID_DATA",
@@ -1269,6 +1294,7 @@ function checkedSubject(
   presentation: string,
   subject: ViewSubject,
   boardId: string,
+  registry?: Registry,
 ): ViewSubject | undefined {
   if (
     !subject ||
@@ -1288,21 +1314,30 @@ function checkedSubject(
   const obj = liveObject(db, subject.objectId);
   if (!obj || obj.version !== subject.version) return;
   const key = subject.rowKey;
-  if (
-    key !== undefined &&
-    (typeof key !== "string" ||
-      obj.type !== "base.table" ||
-      !Array.isArray(obj.data.rows) ||
-      obj.data.rows.filter((r) => r?.key === key).length !== 1)
-  )
-    return;
+  if (key !== undefined) {
+    if (typeof key !== "string" || obj.type !== "base.table") return;
+    // 旧表的稳定行键在只读迁移时生成，和视角绑定读到的内容保持一致。
+    const table: MigratedObjectRow = registry ? migrateRow(registry, obj) : obj;
+    const rows = table.data.rows;
+    if (
+      table.migrationError ||
+      !Array.isArray(rows) ||
+      rows.filter((r) => r?.key === key).length !== 1
+    )
+      return;
+  }
   return {
     objectId: obj.id,
     version: obj.version,
     ...(key === undefined ? {} : { rowKey: key }),
   };
 }
-function selectionOf(db: Db, raw: unknown, boardId: string) {
+function selectionOf(
+  db: Db,
+  raw: unknown,
+  boardId: string,
+  registry?: Registry,
+) {
   const ids = parseJson(raw, "views", "", "selection");
   if (!Array.isArray(ids)) return [];
   const selection: ContextResult["selection"] = [];
@@ -1318,7 +1353,7 @@ function selectionOf(db: Db, raw: unknown, boardId: string) {
     if (!object) continue;
     const subject =
       ids.length === 2 && ids[1]?.subject
-        ? checkedSubject(db, row.id, ids[1].subject, boardId)
+        ? checkedSubject(db, row.id, ids[1].subject, boardId, registry)
         : undefined;
     selection.push({
       ...(subject ? { subject } : {}),

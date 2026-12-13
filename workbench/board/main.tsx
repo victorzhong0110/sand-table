@@ -19,6 +19,7 @@ import type { Board, Item, GuideFocus } from "./data-client/model.ts";
 import "./style.css";
 import "./graph/graph.css";
 import { FlowCanvas } from "./canvas/FlowCanvas.tsx";
+import { UNSET_VIEWPORT } from "./canvas/mapping.ts";
 import { ChangePanel } from "./ChangePanel.tsx";
 import { ThemePanel } from "./ThemePanel.tsx";
 import { Inspector } from "./views/Inspector.tsx";
@@ -115,7 +116,7 @@ function Workbench() {
     id: viewId,
     spaceId: "",
     selection: [],
-    camera: { x: 24, y: 24, zoom: 1 },
+    camera: { ...UNSET_VIEWPORT },
     updatedAt: 0,
   });
   /* 进过的白板：从首页一路进到现在的这一条路。 */

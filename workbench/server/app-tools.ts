@@ -331,7 +331,7 @@ export function registerAppTools(
     (args, ctx) => {
       const session = host.session();
       if (args.action === "get") {
-        const view = readView(ctx.db, args.viewId);
+        const view = readView(ctx.db, args.viewId, ctx.registry);
         return {
           workspaceId: session.workspaceId,
           viewId: view.viewId,
@@ -358,6 +358,7 @@ export function registerAppTools(
             ...(args.subject ? { subject: args.subject } : {}),
           },
           Date.now(),
+          ctx.registry,
         );
         return {
           ok: true,
