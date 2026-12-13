@@ -16,8 +16,9 @@
 | [07-plugin-reuse.md](07-plugin-reuse.md) | 已有插件、复用决定、缺口与证据等级 | 做选型和集成的人 |
 | [08-interaction.md](08-interaction.md) | 下一轮提案和真人验收，T90、T86–T88 尚待实施 | 交互、工具和验收负责人 |
 | [09-composable-views.md](09-composable-views.md) | 把同一份内容做成可联动的视角、跨领域示例和验收 | 白板作者与 AI |
+| [10-viewer-intent.md](10-viewer-intent.md) | 首次观看与每一层的完整外观、按意图深入和返回的验收规范 | 设计、创作、实现与审查 |
 | [tasks/](tasks/README.md) | 任务卡、阶段、分工与流程 | 编码模型按卡执行 |
 
-[仓库审查、交互复测与可操作样稿](../interaction/README.md)提供现状证据。08 的拟议行为随对应任务落地，现行 API 以 01–06 及已合并实现为准。
+[仓库审查、交互复测与可操作样稿](../interaction/README.md)提供现状证据。10 约束作品和交互设计，08 的拟议行为随对应任务落地。现行 API 以 01–06 及已合并实现为准。
 
 编码模型请从仓库根目录的 `AGENTS.md` 开始。

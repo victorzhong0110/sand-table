@@ -1,6 +1,6 @@
 # 内核 v3 任务总览
 
-设计依据：`docs/kernel-v3/00-decisions.md` 到 `06-plugin-composition.md`；复用证据见 `07-plugin-reuse.md`。
+内核与组合依据 00–06，复用证据见 07。作品呈现与浏览按 [10 观看视角](../10-viewer-intent.md) 验收。
 
 [本轮审查](../../interaction/README.md) · [可组合视角](T91-composable-views.md) · [自由编辑](T90-direct-editing.md) · [交互验收](../08-interaction.md)
 
@@ -14,6 +14,8 @@
 | 编码（标准） | minimax m3.1 档 | 卡片标“minimax”的实现与验证任务；旧批次按约 80% 分配 |
 
 ## 一张卡怎么流转
+
+大改先按 [AGENTS.md](../../../AGENTS.md) 和项目所有者讨论。任务卡写明确认过的范围。仍在讨论的稿件只用于比对方案，不排入实现。
 
 1. 你把卡片交给对应的编码模型，提示词用下面这段（替换卡片路径）：
 
@@ -44,6 +46,7 @@
 | [T85](T85-interaction-direction.md) | 审查交互路径与下一轮验收 | chatgpt | T83、T84 |
 | [T89](T89-freeform-board.md) | 自由编辑白板样稿 | chatgpt | T85 |
 | [T91](T91-composable-views.md) | 同一份内容的可组合视角 | chatgpt | T89、T40、T48、T49 |
+| [T93](T93-viewer-intent.md) | 规定不同观看者的第一眼和每一层的浏览行为（仅文档） | chatgpt | T91 |
 | [T90](T90-direct-editing.md) | 在正式白板上直接编辑图中的元素 | 待分配 | T89、T30、T33 |
 | [T86](T86-selection-snapshot.md) | 让 AI 读到发问时指着的对象 | 待分配 | T85、T80、T90 |
 | [T87](T87-board-playback.md) | 在原对象上播放可打断的讲解 | 待分配 | T86、T72 |
@@ -210,6 +213,7 @@ Phase 1、2 期间你继续用 v2，发现问题照常开 issue（用 `.github/I
 5. 命名与 `01-data-model.md` 术语表一致，没有用被禁用的 v2 名词。
 6. 错误信息是中文、具体、能指导下一步。
 7. PR 描述如实写了没做到的部分。
+8. 涉及画面时，按 [05 §1](../05-delivery-contracts.md) 对照用户实际动作和出现的内容。检查从局部返回时能否回到同一处。
 
 ## 完成范围与交付对应
 
