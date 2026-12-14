@@ -84,7 +84,7 @@ export function createArtifactWriter(root: string) {
           throw Error("白板内容或布局刚刚更新，请核对当前选区后重新提交。");
         const byId = new Map(board.presentations.map((row) => [row.id, row]));
         const selected = new Set(selection.presentationIds);
-        if (selection.region) {
+        if (selection.region || selection.subject) {
           const view = readView(db, selection.viewId, registry);
           const [item] = view.selection;
           if (
@@ -93,7 +93,9 @@ export function createArtifactWriter(root: string) {
             view.board?.id !== scope.boardId ||
             view.selection.length !== 1 ||
             item?.presentationId !== selection.presentationIds[0] ||
-            selection.region.revision !== board.revision ||
+            (selection.region &&
+              selection.region.revision !== board.revision) ||
+            !isDeepStrictEqual(item?.subject, selection.subject) ||
             !isDeepStrictEqual(item?.region, selection.region)
           )
             throw Error("局部选区已变化，请重新选择后提交。");
@@ -137,6 +139,7 @@ export function createArtifactWriter(root: string) {
           boardVersion: board.board.version,
           viewId: selection.viewId,
           ...(selection.region ? { region: selection.region } : {}),
+          ...(selection.subject ? { subject: selection.subject } : {}),
           revision: board.revision,
           presentations,
           ancestors: [...ancestors.values()],

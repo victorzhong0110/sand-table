@@ -538,3 +538,119 @@ test("局部提问校验发问窗口，重选与重连不改变已提交的范�
     region,
   );
 });
+
+test("观察图发问固定来源行，拒绝混合指认、错行与旧版本，重连不改行", async (t) => {
+  const s = setup(t),
+    fixture = dshWorkbenchFixture();
+  const { createTaskChannel } = await import(plugin);
+  const { created: c, revision } = applyCommands(s.db, s.registry, {
+    actor,
+    commands: [
+      { op: "object.create", ref: "lens", type: "base.lens", title: "走势" },
+      {
+        op: "object.create",
+        ref: "table",
+        type: "base.table",
+        title: "样点",
+        data: {
+          columns: [{ key: "site", label: "地点", type: "text" }],
+          rows: ["one", "two"].map((key) => ({
+            key,
+            cells: { site: "未发送的地点" },
+          })),
+        },
+      },
+      {
+        op: "presentation.create",
+        ref: "p",
+        objectId: "@lens",
+        boardId: s.boardId,
+        x: 0,
+        y: 0,
+      },
+      {
+        op: "relation.create",
+        kind: "base.observes",
+        sourceId: "@lens",
+        targetId: "@table",
+      },
+    ],
+  });
+  const subject = { objectId: c.table, version: 1, rowKey: "two" };
+  const view = {
+    viewId: "human",
+    boardId: s.boardId,
+    selection: [c.p],
+    subject,
+  };
+  setView(s.db, view, 1, s.registry);
+  const selection = {
+    scope: "selection" as const,
+    viewId: view.viewId,
+    presentationIds: view.selection,
+    subject,
+  };
+  const request = {
+    ...s.request,
+    contextVersion: revision,
+    selection,
+    targets: [{ objectId: c.lens, version: 1 }],
+  };
+  let prompt = "";
+  const ctx = fixture.ctx({
+    async prompt(input: unknown) {
+      prompt = (input as { content: { text: string }[] }).content[0].text;
+      return { accepted: true };
+    },
+  });
+  const options = {
+    writer: s.writer,
+    records: fixture.records,
+    resolveScope: async () => s.scope,
+  };
+  let channel = createTaskChannel(ctx, options);
+  for (const patch of [
+    { subject: { ...subject, rowKey: "one" } },
+    { subject: { ...subject, version: 2 } },
+    { subject: { objectId: c.table, version: 1 } },
+    { region: { revision, left: 0, top: 0, right: 1, bottom: 1 } },
+  ]) {
+    await assert.rejects(
+      channel.submit(
+        {
+          ...request,
+          requestId: randomUUID(),
+          selection: { ...selection, ...patch },
+        },
+        agent,
+      ),
+      /局部选区/,
+    );
+  }
+  const { taskId } = await channel.submit(request, agent);
+  assert.deepEqual(
+    JSON.parse(
+      prompt.split("\n").find((line) => line.startsWith('{"boardId":'))!,
+    ).subject,
+    subject,
+  );
+  assert.ok(!prompt.includes("未发送的地点"));
+  setView(
+    s.db,
+    { ...view, subject: { ...subject, rowKey: "one" } },
+    2,
+    s.registry,
+  );
+  await assert.rejects(
+    channel.submit({ ...request, requestId: randomUUID() }, agent),
+    /局部选区/,
+  );
+  await channel.dispose();
+  fixture.detach(agent.id);
+  channel = createTaskChannel(ctx, options);
+  t.after(() => channel.dispose());
+  assert.deepEqual(
+    (await channel.get(taskId, agent)).spatialContext.subject,
+    subject,
+  );
+});

@@ -28,6 +28,7 @@ export type SpaceLink = {
 };
 export type View = {
   region?: import("./objects.ts").HostSpatialContext["region"];
+  subject?: import("./objects.ts").HostSpatialContext["subject"];
   id: string;
   spaceId: string;
   selection: string[];

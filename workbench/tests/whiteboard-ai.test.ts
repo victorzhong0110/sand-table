@@ -149,3 +149,17 @@ test("发问复制局部框，整板和已取消的选区不携带框", () => {
   delete view.region;
   assert.equal(ask()?.region, undefined);
 });
+
+test("指认来源行只提供上下文，不改变目标，整板请求不带行", () => {
+  const b = board(),
+    view = b.views.human;
+  view.subject = { objectId: "source", version: 2, rowKey: "a" };
+  const sent = aiRequest(b, "human", "selection", "这一行");
+  view.subject.rowKey = "b";
+  assert.equal(sent.selection?.subject?.rowKey, "a");
+  assert.deepEqual(sent.targets, [{ objectId: "object-a", version: 3 }]);
+  assert.equal(
+    aiRequest(b, "human", "board", "全部").selection?.subject,
+    undefined,
+  );
+});

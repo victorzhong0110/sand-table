@@ -20,9 +20,13 @@ const region = z
   })
   .strict()
   .refine((r) => r.left < r.right && r.top < r.bottom);
+const subject = z
+  .object({ objectId: id, version: positiveVersion, rowKey: id.optional() })
+  .strict();
 const selection = z
   .object({
     region: region.optional(),
+    subject: subject.optional(),
     scope: z.enum(["board", "selection"]),
     viewId: id,
     presentationIds: z.array(id).max(200),
@@ -49,6 +53,7 @@ export const spatialContext = z.object({
   boardId: id,
   boardVersion: positiveVersion,
   region: region.optional(),
+  subject: subject.optional(),
   viewId: id,
   revision,
   presentations: z.array(position).max(200),
