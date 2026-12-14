@@ -133,3 +133,19 @@ test("宿主事件按任务与白板隔离，迟到事件不回退终态", () =>
   assert.equal(activeTurn(done), false);
   assert.equal(applyAIEvent(done, { ...event, at: 4 }), done);
 });
+
+test("发问复制局部框，整板和已取消的选区不携带框", () => {
+  const b = board(),
+    view = b.views.human;
+  view.region = { revision: 12, left: 0, top: 0.2, right: 1, bottom: 0.6 };
+  const ask = () => aiRequest(b, "human", "selection", "这里").selection;
+  const sent = ask();
+  view.region.top = 0.3;
+  assert.equal(sent?.region?.top, 0.2);
+  assert.equal(
+    aiRequest(b, "human", "board", "全部").selection?.region,
+    undefined,
+  );
+  delete view.region;
+  assert.equal(ask()?.region, undefined);
+});

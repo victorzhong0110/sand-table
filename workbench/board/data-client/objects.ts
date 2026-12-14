@@ -405,6 +405,7 @@ export type HostSessionIdentity = { id: string; createdAt: number };
 export type HostTaskScope = { workspaceId: string; boardId: string };
 export type HostTaskLocator = { taskId: string; session: HostSessionIdentity };
 export type HostSelection = {
+  region?: HostSpatialContext["region"];
   scope: "board" | "selection";
   viewId: string;
   presentationIds: string[];

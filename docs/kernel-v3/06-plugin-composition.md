@@ -65,6 +65,7 @@ type ResourceRef = ResourceIdentity & {
 选区输入同时保存展示与对象两种身份：`presentationId + objectId + objectVersion + presentationVersion`，附 boardId/viewId 和提交时的布局、分组及关系摘要。同对象多个展示的正文可去重，布局不能去重。
 
 - 发送时冻结选区；后续用户移动或切换白板不改变本次目标。缺失引用拒绝请求，不扩大为整板。
+- 单个展示内框选时，DSH 的 selection.region 与 spatialContext.region 保存 revision 和相对展示左上角的 left、top、right、bottom（宽高各计为 1）。接收时核对原窗口、白板、展示、版本和矩形，不匹配就要求重选。整板请求不附框。矩形只说明关注位置，不提供像素、元素身份或额外权限。
 - 外部对象附 ResourceRef 和实际版本；提供者按权限制定读取范围。可读选区不自动授予写文件、执行任务或任意遍历的权限。
 - 工作台只提供空间与资源语义；压缩、token 计量、会话检索复用现有插件。多种压缩策略由组合明确选定，不让两个提供者无约定地重写同一历史。
 - 本轮新增的模型可见事实走 T77 验证的持久上下文接口；不能仅在易失消息投影中注入，以免恢复后模型看到另一份历史。

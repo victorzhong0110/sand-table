@@ -13,6 +13,7 @@ import {
   importWorkspaceBundle,
   exportWorkspaceBundle,
   openWorkspace,
+  setView,
   undo,
 } from "../kernel/index.ts";
 import { builtinPacks } from "../packs/index.ts";
@@ -435,4 +436,105 @@ test("产物落库前后断开均可对账，重放不写库，并发人工编�
     "人工并发修改",
   );
   assert.ok(rows.some((row) => row.title === "待确认 · 候选"));
+});
+
+test("局部提问校验发问窗口，重选与重连不改变已提交的范围", async (t) => {
+  const s = setup(t);
+  const fixture = dshWorkbenchFixture();
+  const { createTaskChannel } = await import(plugin);
+  const { created, revision } = applyCommands(s.db, s.registry, {
+    actor,
+    commands: [
+      { op: "object.create", ref: "n", type: "base.note", title: "实验" },
+      {
+        op: "presentation.create",
+        ref: "p",
+        objectId: "@n",
+        boardId: s.boardId,
+      },
+      {
+        op: "presentation.create",
+        ref: "copy",
+        objectId: "@n",
+        boardId: s.boardId,
+      },
+    ],
+  });
+  const region = { revision, left: 0, top: 0.2, right: 0.6, bottom: 1 };
+  const view = {
+    viewId: "human",
+    boardId: s.boardId,
+    selection: [created.p],
+    region,
+  };
+  setView(s.db, view, 1);
+  setView(
+    s.db,
+    { ...view, viewId: "other", region: { ...region, left: 0.1 } },
+    1,
+  );
+  const selection = {
+    scope: "selection" as const,
+    viewId: view.viewId,
+    presentationIds: view.selection,
+    region,
+  };
+  const request = {
+    ...s.request,
+    contextVersion: revision,
+    selection,
+    targets: [{ objectId: created.n, version: 1 }],
+  };
+  let prompt = "";
+  const ctx = fixture.ctx({
+    async prompt(input: unknown) {
+      prompt = (input as { content: { text: string }[] }).content[0].text;
+      return { accepted: true };
+    },
+  });
+  const options = {
+    writer: s.writer,
+    records: fixture.records,
+    resolveScope: async () => s.scope,
+  };
+  let channel = createTaskChannel(ctx, options);
+  for (const patch of [
+    { scope: "board" },
+    { viewId: "other" },
+    { presentationIds: [created.copy] },
+    { presentationIds: [created.p, created.copy] },
+    { region: { ...region, revision: revision - 1 } },
+  ]) {
+    await assert.rejects(
+      channel.submit(
+        {
+          ...request,
+          requestId: randomUUID(),
+          selection: { ...selection, ...patch },
+        },
+        agent,
+      ),
+      /局部选区/,
+    );
+  }
+  const { taskId } = await channel.submit(request, agent);
+  assert.deepEqual(
+    JSON.parse(
+      prompt.split("\n").find((line) => line.startsWith('{"boardId":'))!,
+    ).region,
+    region,
+  );
+  setView(s.db, { ...view, region: { ...region, right: 0.9 } }, 2);
+  await assert.rejects(
+    channel.submit({ ...request, requestId: randomUUID() }, agent),
+    /局部选区/,
+  );
+  await channel.dispose();
+  fixture.detach(agent.id);
+  channel = createTaskChannel(ctx, options);
+  t.after(() => channel.dispose());
+  assert.deepEqual(
+    (await channel.get(taskId, agent)).spatialContext.region,
+    region,
+  );
 });

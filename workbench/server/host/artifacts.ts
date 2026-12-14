@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { existsSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -6,6 +7,7 @@ import {
   createRegistry,
   deliveryReceipt,
   openWorkspace,
+  readView,
   type Command,
   type CommandResult,
   type PresentationRow,
@@ -82,6 +84,20 @@ export function createArtifactWriter(root: string) {
           throw Error("白板内容或布局刚刚更新，请核对当前选区后重新提交。");
         const byId = new Map(board.presentations.map((row) => [row.id, row]));
         const selected = new Set(selection.presentationIds);
+        if (selection.region) {
+          const view = readView(db, selection.viewId, registry);
+          const [item] = view.selection;
+          if (
+            selection.scope !== "selection" ||
+            selection.presentationIds.length !== 1 ||
+            view.board?.id !== scope.boardId ||
+            view.selection.length !== 1 ||
+            item?.presentationId !== selection.presentationIds[0] ||
+            selection.region.revision !== board.revision ||
+            !isDeepStrictEqual(item?.region, selection.region)
+          )
+            throw Error("局部选区已变化，请重新选择后提交。");
+        }
         if (selection.scope === "board" && selected.size !== byId.size)
           throw Error("白板上的展示已变化，请重新确认讨论范围。");
         const presentations = selection.presentationIds.map((id) => {
@@ -120,6 +136,7 @@ export function createArtifactWriter(root: string) {
           boardId: scope.boardId,
           boardVersion: board.board.version,
           viewId: selection.viewId,
+          ...(selection.region ? { region: selection.region } : {}),
           revision: board.revision,
           presentations,
           ancestors: [...ancestors.values()],

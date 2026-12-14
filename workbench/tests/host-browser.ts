@@ -332,6 +332,14 @@ try {
   assert.ok(!JSON.stringify(firstArtifacts).includes("AI 回复"));
   await ai.getByRole("button", { name: "收起 AI 协作" }).click();
   await table.click({ position: { x: 8, y: 90 } });
+  await board.getByRole("button", { name: "框选给 AI" }).click();
+  const area = await board.locator(".region-picker").boundingBox();
+  assert.ok(area);
+  await page.mouse.move(area.x + area.width * 0.2, area.y + area.height * 0.25);
+  await page.mouse.down();
+  await page.mouse.move(area.x + area.width * 0.55, area.y + area.height * 0.5);
+  await page.mouse.up();
+  await board.getByRole("button", { name: "清除区域" }).waitFor();
   await board.getByRole("button", { name: /询问选区/ }).click();
   assert.equal(await ai.getByLabel("AI 讨论范围").inputValue(), "selection");
   await ai
@@ -354,6 +362,17 @@ try {
     .waitFor();
   const selectedTargets = JSON.parse(
     prompts[1].content[0].text.match(/targets: (.+)/)[1],
+  );
+  const { region } = JSON.parse(
+    prompts[1].content[0].text
+      .split("\n")
+      .find((line: string) => line.startsWith('{"boardId":')),
+  );
+  assert.ok(
+    Math.abs(region.left - 0.2) < 0.02 && Math.abs(region.right - 0.55) < 0.02,
+  );
+  assert.ok(
+    Math.abs(region.top - 0.25) < 0.02 && Math.abs(region.bottom - 0.5) < 0.02,
   );
   assert.equal(selectedTargets.length, 1);
   assert.ok(selectedTargets[0].objectId);

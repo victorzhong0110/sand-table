@@ -454,6 +454,7 @@ function effectiveThemeOf(
 
 /** 界面这一侧看到的视角。 */
 export type V3View = {
+  region?: import("./objects.ts").HostSpatialContext["region"];
   id: string;
   spaceId: string;
   selection: string[];
