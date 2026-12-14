@@ -60,6 +60,7 @@ Agent Harness 为 AI 提供记忆、工具、上下文、执行和反馈。人�
 | 作者没做入口时，我能怎么指、怎么改？ | [从指认到共同理解](interaction.md) · [逐层观看与返回](../kernel-v3/10-viewer-intent.md) |
 | 几个互不认识的程序怎样研究同一个项目？ | [同一个项目、许多种程序](shared-project.md) |
 | 怎样度量人和 AI 是否理解了彼此？ | [对齐研究的实验起点](alignment.md) |
+| 接下来具体开发什么，为什么这样排？ | [整体开发规划与决策稿](plan/README.md) |
 | 现在缺什么，怎样检验开发方向？ | [能力基线、试验与开发次序](validation.md) |
 | 当时说了什么，为什么改过主意？ | [讨论原文与离线样稿](../history/2026-12/README.md) · [旧设计去向](../history/README.md) |
 
