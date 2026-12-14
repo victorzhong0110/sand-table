@@ -5,8 +5,10 @@ import re
 root = Path(__file__).resolve().parent
 cards = {}
 errors = []
-for path in (root / 'tasks').glob('T[0-9][0-9]-*.md'):
-    key = path.name[:3]
+for path in (root / 'tasks').glob('T[0-9][0-9]*-*.md'):
+    key = path.name.split('-', 1)[0]
+    if not re.fullmatch(r'T[0-9]{2,}', key):
+        continue
     if key in cards:
         errors.append(f'duplicate task: {key}')
     text = path.read_text()
@@ -35,7 +37,7 @@ for key, (path, owner, deps) in cards.items():
         errors.append(f'{key}: owner/dependencies differ from index')
     if f']({path.name})' not in row:
         errors.append(f'{key}: wrong index link')
-graph = {key: set(re.findall(r'\bT\d{2}\b', value[2])) for key, value in cards.items()}
+graph = {key: set(re.findall(r'\bT\d{2,}\b', value[2])) for key, value in cards.items()}
 # T69 is a repeated acceptance gate; prose mentions its first execution, not a code dependency.
 graph['T69'] = set()
 visiting, done = set(), set()

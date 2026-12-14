@@ -119,7 +119,7 @@ export function createServerV3(options: ServerOptions) {
               : z.object(shape as z.ZodRawShape),
           _meta: Object.keys(ui).length > 0 ? { ui } : {},
         },
-        async (args) => {
+        async (args, request) => {
           try {
             if (options.forward)
               return await options.forward.tool(
@@ -128,7 +128,11 @@ export function createServerV3(options: ServerOptions) {
               );
             const current = session;
             if (!current) throw new Error("这个服务还没有打开工作空间。");
+            const scope = request.mcpReq._meta?.["sand-table/observationScope"];
             const result = await handler(args, {
+              ...(name === "sand_context" && typeof scope === "string"
+                ? { observationScope: scope }
+                : {}),
               actor: toolOptions?.appOnly ? HUMAN : agentActor(),
               db: current.db,
               registry: current.registry,

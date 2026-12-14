@@ -286,7 +286,7 @@ boardContents 和 changesSince 的 revision 必须与返回内容来自同一只
 
 已知视角时，可用 `{ inspect: true, viewId }` 只读核对单个展示。返回 viewId、board、revision、selection 和 fingerprint。展示附 objectVersion、presentationVersion、parentId、x、y、width、height，组内位置相对父框。保留核验过的 region 或 subject，不返回镜头原始字段、编辑历史、像素或正文，不推进 agent_reads。空选、多个展示、失效行或框都要求重新指认。
 
-再次调用时同时传入 `expectedFingerprint`。仅接受同一服务实例、同一数据库连接下相同的当前状态，核对范围含镜头和工作区修订。失败或响应缺少 fingerprint 时，不能用普通调用替代。相同状态可再次出现，摘要不证明操作顺序，也不能恢复过去的画面。本地转发可由多个客户端共享同一个服务，摘要不识别收件人，不授予权限。无法确认视角时先请用户消歧。
+再次调用时同时传入 `expectedFingerprint`。仅接受同一服务实例、同一数据库连接下相同的当前状态，核对范围含镜头和工作区修订。失败或响应缺少 fingerprint 时，不能用普通调用替代。相同状态可再次出现，摘要不证明操作顺序，也不能恢复过去的画面。本地工作台按 stdio 桥连接区分摘要，断线注销或心跳过期后重建的连接需重新核对。桥内多个对话仍可共用同一连接。摘要只用于比较状态，不识别收件人，不授予权限。无法确认视角时先请用户消歧。
 
 普通调用输出：
 
