@@ -27,7 +27,10 @@ async function snapshot() {
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH,
 });
-const page = await browser.newPage({ viewport: { width: 1512, height: 985 } });
+const primaryContext = await browser.newContext({
+  viewport: { width: 1512, height: 985 },
+});
+const page = await primaryContext.newPage();
 page.setDefaultTimeout(6500);
 const errors: string[] = [];
 page.on("pageerror", (e) => errors.push(e.message));
@@ -434,7 +437,9 @@ try {
     );
     await page.mouse.up();
     await wait(
-      async () => !!(await call("sand_context")).selection[0]?.region,
+      async () =>
+        !!(await call("sand_context", { viewId: "local-human" })).selection[0]
+          ?.region,
       "局部框选",
     );
     const picked = (await call("sand_context")).selection[0];
@@ -452,19 +457,63 @@ try {
     await button(f.locator("body"), "收起 AI 协作").click();
     const clear = f.getByText("清除区域", { exact: true });
     await clear.waitFor();
+    if (expected === peerId) {
+      for (const context of [
+        page.context(),
+        await browser.newContext({ viewport: { width: 1512, height: 985 } }),
+      ]) {
+        const other = await context.newPage();
+        other.setDefaultTimeout(8000);
+        await other.goto(url + "#session=" + token);
+        const otherFrame = other.frameLocator("iframe");
+        const otherLens = otherFrame.locator(
+          '[data-object-id="' + created.lens + '"]',
+        );
+        await otherLens.locator("svg[data-mode]").waitFor();
+        const viewId = await other.locator("iframe").getAttribute("name");
+        assert.ok(viewId && viewId !== "local-human");
+        await otherFrame
+          .getByRole("button", { name: "适应", exact: true })
+          .click();
+        await row(otherLens, "cell").press("Enter");
+        await button(otherLens, "指给 AI").click();
+        const readOther = async () =>
+          (await call("sand_context", { viewId })).selection[0];
+        await wait(
+          async () => (await readOther())?.subject?.rowKey === "cell",
+          "第二窗口选择",
+        );
+        await other.reload();
+        await otherLens.locator("svg[data-mode]").waitFor();
+        assert.equal(
+          await other.locator("iframe").getAttribute("name"),
+          viewId,
+        );
+        assert.equal((await readOther()).objectId, created.lens);
+        assert.deepEqual(
+          (await call("sand_context", { viewId: "local-human" })).selection[0]
+            .region,
+          picked.region,
+        );
+        await other.close();
+      }
+    }
     if (expected === created.parts) {
       await page.reload();
       await clear.waitFor();
       await f.getByRole("button", { name: "适应", exact: true }).click();
     }
     assert.deepEqual(
-      (await call("sand_context")).selection[0].region,
+      (await call("sand_context", { viewId: "local-human" })).selection[0]
+        .region,
       picked.region,
     );
     await clear.click();
     await clear.waitFor({ state: "detached" });
     await wait(
-      async () => !(await call("sand_context")).selection[0]?.region,
+      async () =>
+        !(await call("sand_context", { viewId: "local-human" })).selection[0]
+          ?.region,
       "清除框选",
     );
   }

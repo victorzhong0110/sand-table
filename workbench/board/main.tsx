@@ -93,9 +93,10 @@ function viewCamera(value?: { x?: unknown; y?: unknown; zoom?: unknown }) {
     return { x: value.x, y: value.y, zoom: value.zoom };
 }
 function storedViewId() {
-  /* 沙箱 iframe 没有同源权限，sessionStorage 随页面一起丢掉。
-     同一份工作空间用固定视角编号，重新打开才能读回白板和镜头。 */
-  if (window.origin === "null") return SANDBOX_VIEW_ID;
+  if (window.origin === "null")
+    return window.name.startsWith("local-human:")
+      ? window.name
+      : SANDBOX_VIEW_ID;
   const key = "sand-table-view";
   try {
     const existing = sessionStorage.getItem(key);
