@@ -1,6 +1,6 @@
-# Sand Table 自由白板
+# 自由白板样稿与交互实测
 
-[下载可编辑的白板](Sand-Table-Freeform.html) · [正式工作台的实施卡](../kernel-v3/tasks/T90-direct-editing.md) · [设计与验收](../kernel-v3/08-interaction.md)
+[下载可编辑的白板](Sand-Table-Freeform.html) · [直接编辑提案](../kernel-v3/tasks/T90-direct-editing.md) · [设计与验收](../kernel-v3/08-interaction.md)
 
 **从空白开始也能做出屏幕上展示的东西。** 在 GitHub 打开 HTML 后，点 Download raw file，把文件存到本机并用浏览器打开。无需服务器。右上角「＋ 空白板」可以直接清空示例，窄屏显示加号。可以撤销，也可从左上角菜单找回上一次切换前的白板。
 
@@ -31,7 +31,7 @@
 
 2026-12-12 · [审查基线 0e6bef4](https://github.com/victorzhong0110/sand-table/tree/0e6bef47020e7676992dfa5ab7239522297a0a8e) · [任务索引](../kernel-v3/tasks/README.md)
 
-保留 v3 内核。第一版验证了改动关系时说明能否跟上，仍把可操作对象锁死在三步流程里。现在先验收能否自由编辑一张陌生的图，再让 AI 在人建立的对象上解释。以下旧样稿和实测保留供比较。
+保留 v3 内核。第一版验证了改动关系时说明能否跟上，仍把可操作对象锁死在三步流程里。其后提出先验收能否自由编辑一张陌生的图，再让 AI 在人建立的对象上解释。以下旧样稿和实测保留供比较。
 
 ## 旧样稿的 45 秒验证
 
@@ -110,4 +110,4 @@
 | 样稿 | 先安装工作台依赖，准备 Chromium，执行 `node docs/interaction/check-demo.mjs`。可用 CHROMIUM_PATH 指定浏览器。覆盖 320、390、768、1280、1440 五档宽度，含键鼠、模拟触控、圈选、连线、时长、撤销、打断与减少动效。样稿独立于产品构建 |
 | 尚无证据 | 实体 Mac 触控板、iPad 和 Pencil、实际 Codex/DSH 模型理解、真实用户学习成效、Windows 安装包和旧后端联调。没有据此宣布达到 Apple 的手感或完成真人验收 |
 
-更新后的先后顺序为 [T90 自由编辑](../kernel-v3/tasks/T90-direct-editing.md) → [T86 指明对象](../kernel-v3/tasks/T86-selection-snapshot.md) → [T87 原位讲解](../kernel-v3/tasks/T87-board-playback.md) → [T88 一边改一边推演](../kernel-v3/tasks/T88-ink-what-if.md)。所有阶段都要从空白和一张陌生板开始验收。
+自由编辑、指明对象、原位讲解和画线试算的具体案例留在[交互提案](../kernel-v3/08-interaction.md)。从空白和陌生作品开始的验收仍有价值。开发顺序见[任务状态](../kernel-v3/tasks/README.md)。另见[从整体进入局部的样稿](../history/2026-12/README.md)与[新一轮验证问题](../vision/validation.md)。

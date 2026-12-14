@@ -1,6 +1,8 @@
 # 组件包导入协议（Component Pack Protocol）
 
-> **v2 协议。** v3 用数据包（`formatVersion: 2`）取代本协议，v1 清单导入时自动转换，见 [`docs/kernel-v3/03-types-and-extensions.md`](../../docs/kernel-v3/03-types-and-extensions.md) §6。
+> 2026 年 10 月档案。下文的状态、路径、决定与操作说明均按当时版本理解。见[历史索引](../README.md)和[现行文档](../../README.md)。
+
+> **v2 协议。** v3 用数据包（`formatVersion: 2`）取代本协议，v1 清单导入时自动转换，见 [`docs/kernel-v3/03-types-and-extensions.md`](../../kernel-v3/03-types-and-extensions.md) §6。
 
 > 状态：v1 · 2026-10-20（已接入通用工作空间内核：板级撤销 + 随白板落盘恢复）
 > 目标：让**别人能把自己要用的组件包**导入 Sand Table，用的组件与左侧栏里那些**同一种**。

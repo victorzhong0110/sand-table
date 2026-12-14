@@ -1,6 +1,8 @@
 # 实现与验证范围
 
-依据：[开发规划 v0.3](../../docs/DEVELOPMENT_PLAN.zh-CN.md)。本文描述当前实现，不把自动测试、真人体验与受控收益评估混为一项完成状态。
+> 2026 年 10 月档案。下文的状态、路径、决定与操作说明均按当时版本理解。见[历史索引](../README.md)和[现行文档](../../README.md)。
+
+依据：[开发规划 v0.3](DEVELOPMENT_PLAN.zh-CN.md)。本文描述当前实现，不把自动测试、真人体验与受控收益评估混为一项完成状态。
 
 ## 当前能力
 
@@ -47,7 +49,7 @@
 
 ## 通用工作空间内核（issue #11）
 
-契约与迁移映射：[工作空间内核契约](../../docs/architecture/workspace-kernel.zh-CN.md)。
+契约与迁移映射：[工作空间内核契约](../../architecture/workspace-kernel.zh-CN.md)。
 
 | 范围 | 实现 | 可重复证据 |
 |---|---|---|
@@ -73,7 +75,7 @@
 - huggingface/huggingface_hub@bb2ef7579c3d2dc2eb49b16ccf15a070fe5b7023：根 README 和实际 snapshot_download Python 实现，120 文件、1,154 对象，遗漏明确报告；索引不执行目标代码。
 - 研究比较预设：与代码领域相同空间／实例／组件内核，浏览器表单编辑图表、键盘尺寸、自定义主题；只是非代码交互检查，不是该领域真人收益证明。
 
-这些仓库已被开发者阅读，不能再称为盲测修复题。新的封存任务由独立出题者准备，参见 [验收工具](../acceptance/README.md)。
+这些仓库已被开发者阅读，不能再称为盲测修复题。新的封存任务由独立出题者准备，参见 [验收工具](../../../workbench/acceptance/README.md)。
 
 ## 尚需实际参与者完成
 
@@ -105,7 +107,7 @@
 
 把 #5（交互基线）、#12（交互与接入）、#16（通用工作空间内核）、#19（新架构下的标题与层级修复）
 合成一个可用版本。规格与逐条裁决见
-[集成契约](../../docs/architecture/integration-2026-10.zh-CN.md)。
+[集成契约](../../architecture/integration-2026-10.zh-CN.md)。
 
 | 范围 | 实现 | 可重复证据 |
 |---|---|---|
@@ -123,10 +125,10 @@
 ## 收尾轮（2026-10-20）：内核加固与领域扩展
 
 本轮把上一轮列为「仍未做」的前五项补齐。规格与逐条裁决见
-[工作空间管理与文件锁](../../docs/architecture/workspace-management.zh-CN.md)、
-[历史时间线](../../docs/architecture/history-timeline.zh-CN.md)、
-[领域包与连接器](../../docs/architecture/domain-packs.zh-CN.md)、
-[DSH 宿主集成](../../docs/architecture/dsh-integration.zh-CN.md)。
+[工作空间管理与文件锁](../../architecture/workspace-management.zh-CN.md)、
+[历史时间线](../../architecture/history-timeline.zh-CN.md)、
+[领域包与连接器](../../architecture/domain-packs.zh-CN.md)、
+[DSH 宿主集成](../../architecture/dsh-integration.zh-CN.md)。
 
 | 范围 | 实现 | 可重复证据 |
 |---|---|---|
