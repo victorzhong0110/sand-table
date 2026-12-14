@@ -50,6 +50,7 @@ T83、T84 已在 #121、#122 合入。T85 记录交互审查，T89 为独立样�
 | [T94](T94-region-reference.md) | 在单个展示上框出任意区域交给 AI | chatgpt | T93 |
 | [T96](T96-window-views.md) | 本地工作台多窗口独立选区与恢复 | chatgpt | T94 |
 | [T97](T97-task-region.md) | 固定发问时的局部 | chatgpt | T96 |
+| [T98](T98-task-subject.md) | 保留图中指认的对象和行 | chatgpt | T97 |
 | [T90](T90-direct-editing.md) | 在正式白板上直接编辑图中的元素 | 待分配 | T89、T30、T33 |
 | [T86](T86-selection-snapshot.md) | 让 AI 读到发问时指着的对象 | 待分配 | T85、T80、T90 |
 | [T87](T87-board-playback.md) | 在原对象上播放可打断的讲解 | 待分配 | T86、T72 |

@@ -58,21 +58,21 @@ export function aiRequest(
     throw Error("请填写 1–8000 字的请求。");
   const instances = selection(board, viewId, scope);
   const targets = targetsFor(board, instances);
+  const { spaceId, region, subject } = board.views[viewId];
   return {
-    boardId: board.views[viewId].spaceId,
+    boardId: spaceId,
     ...(board.workspaceId ? { workspaceId: board.workspaceId } : {}),
     instruction:
       instruction +
       "\n\n白板协作范围：" +
       JSON.stringify({ scope, viewId }) +
-      "。请先读取当前白板及目标对象，核对请求中的版本，再通过已有白板工具完成请求。修改现有对象时保留版本检查；把推测明确标出。白板编排不授权修改外部源码或运行外部任务。",
+      "。先读白板和目标，核对版本后用白板工具操作。修改时检查版本，标明推测。禁止修改外部源码或运行外部任务。",
     targets: targets.map(({ objectId, version }) => ({ objectId, version })),
     selection: {
       scope,
       viewId,
-      ...(scope === "selection" && board.views[viewId].region
-        ? { region: { ...board.views[viewId].region } }
-        : {}),
+      ...(scope === "selection" && region ? { region: { ...region } } : {}),
+      ...(scope === "selection" && subject ? { subject: { ...subject } } : {}),
       presentationIds: instances.map(({ id }) => id),
     },
     contextVersion: board.contentRevision,

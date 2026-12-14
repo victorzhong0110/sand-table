@@ -664,7 +664,10 @@ function Workbench() {
   }
   async function saveSelection(
     selection: string[],
-    { region, subject }: { region?: V3View["region"]; subject?: unknown } = {},
+    {
+      region,
+      subject,
+    }: { region?: V3View["region"]; subject?: V3View["subject"] } = {},
   ) {
     await callTool("app_view", {
       action: "select",
@@ -678,6 +681,7 @@ function Workbench() {
       ...viewRef.current,
       selection,
       region,
+      subject,
     };
   }
   function edit(data: Record<string, unknown>) {
@@ -771,6 +775,7 @@ function Workbench() {
         ...viewRef.current,
         spaceId,
         region: undefined,
+        subject: undefined,
         selection,
         camera,
       };
@@ -920,6 +925,7 @@ function Workbench() {
           ...viewRef.current,
           spaceId: opened,
           region: items[0]?.region,
+          subject: items[0]?.subject,
           selection,
           camera: viewCamera(existing?.camera) ?? viewRef.current.camera,
         };
@@ -942,6 +948,8 @@ function Workbench() {
             ...viewRef.current,
             spaceId: opened,
             selection: [],
+            region: undefined,
+            subject: undefined,
           };
           await store.load(opened);
         }
