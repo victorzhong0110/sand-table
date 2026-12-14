@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { getMeta, transaction, type Db } from "./db.ts";
 import { CommandError } from "./errors.ts";
 import { auditFrameCoordinates } from "./frame-coords.ts";
@@ -900,6 +901,64 @@ export function readView(
       camera: parseJson(view.camera, "views", viewId, "camera"),
       navStack: navStackOf(view.nav_stack, viewId),
       revision: revisionOf(db),
+    };
+  });
+}
+
+/** Inspect one live selection without consuming agent_reads. Never downgrade stale detail. */
+export function inspectSelection(db: Db, viewId: string, registry: Registry) {
+  return readOnly(db, () => {
+    const view = db
+      .prepare("SELECT board_id, selection, camera FROM views WHERE id = ?")
+      .get(viewId) as
+      { board_id: string; selection: string; camera: string } | undefined;
+    if (!view)
+      throw new CommandError("NOT_FOUND", "指定视角不存在，请重新确认窗口。");
+    const board = liveObject(db, view.board_id);
+    const ids = parseJson(view.selection, "views", viewId, "selection");
+    const [item, ...rest] = selectionOf(
+      db,
+      view.selection,
+      view.board_id,
+      registry,
+    );
+    // 失效的行或框在实时视角中会被省略。精确读取要求存储的指认完整通过校验。
+    const verified: unknown[] = item ? [item.presentationId] : [];
+    if (item?.subject) verified.push({ subject: item.subject });
+    if (item?.region) verified.push({ region: item.region });
+    if (!board || !item || rest.length || !isDeepStrictEqual(ids, verified))
+      throw new CommandError(
+        "VERSION_CONFLICT",
+        "没有可核对的单个选区，或原来的局部已经失效。请在原窗口重新指认。",
+      );
+    const row = db
+      .prepare("SELECT * FROM presentations WHERE id=? AND board_id=?")
+      .get(item.presentationId, board.id);
+    const object = liveObject(db, item.objectId);
+    if (!row || !object)
+      throw new CommandError(
+        "VERSION_CONFLICT",
+        "选区已移出原白板，请重新指认。",
+      );
+    const { version, parentId, x, y, width, height } = toPresentationRow(row);
+    const camera = parseJson(view.camera, "views", viewId, "camera");
+    return {
+      viewId,
+      board: { id: board.id, title: board.title },
+      revision: revisionOf(db),
+      selection: [
+        {
+          ...item,
+          objectVersion: object.version,
+          presentationVersion: version,
+          parentId,
+          x,
+          y,
+          width,
+          height,
+        },
+      ],
+      camera,
     };
   });
 }
