@@ -1120,3 +1120,135 @@ test("框内坐标说不准：sand_status 里带着要人工确认的提示；�
     await session.close();
   }
 });
+
+test("sand_context 精确核对限定原窗口，不回退、不推进人的编辑游标", async () => {
+  const session = await open();
+  try {
+    const { client } = session;
+    const boardId = (await call(client, "sand_status")).data.homeBoardId;
+    const made = await call(client, "app_edit", {
+      commands: [
+        {
+          op: "object.create",
+          ref: "n",
+          type: "base.note",
+          title: "样本",
+          data: { body: "不能随定位发送" },
+        },
+        {
+          op: "presentation.create",
+          ref: "p",
+          boardId,
+          objectId: "@n",
+          x: 63,
+          y: 24,
+        },
+      ],
+    });
+    assert.equal(made.isError, false, made.text);
+    const { p } = made.data.created as Record<string, string>;
+    const region = {
+      revision: made.data.revision,
+      left: 0,
+      top: 0.2,
+      right: 0.6,
+      bottom: 1,
+    };
+    const choose = async (
+      viewId: string,
+      selection: string[],
+      box?: unknown,
+    ) => {
+      const r = await call(client, "app_view", {
+        action: "select",
+        viewId,
+        boardId,
+        selection,
+        region: box,
+      });
+      assert.equal(r.isError, false, r.text);
+    };
+    await choose("a", [p], region);
+    const inspect = { viewId: "a", inspect: true };
+    const first = await call(client, "sand_context", inspect);
+    assert.equal(first.isError, false, first.text);
+    const [item] = first.data.selection as Record<string, unknown>[];
+    assert.deepEqual(item.region, region);
+    assert.equal(item.x, 63);
+    assert.equal(item.presentationId, p);
+    assert.equal(item.objectVersion, 1);
+    assert.equal(item.presentationVersion, 1);
+    assert.ok(!first.text.includes("不能随定位发送"));
+    const expectedFingerprint = first.data.fingerprint;
+    assert.match(String(expectedFingerprint), /^[a-f0-9]{64}$/);
+    const check = { ...inspect, expectedFingerprint };
+    // 同一份数据库、同名客户端，另一服务实例不能确认这次观察。
+    const peer = createServerV3({
+      workspaceRoot: session.root,
+      workspaceId: "test",
+    });
+    const other = new Client({ name: "tool-tester", version: "1" });
+    const [left, right] = InMemoryTransport.createLinkedPair();
+    try {
+      await Promise.all([other.connect(left), peer.server.connect(right)]);
+      const same = await call(other, "sand_context", inspect);
+      assert.deepEqual(same.data.selection, first.data.selection);
+      assert.equal(
+        (await call(other, "sand_context", check)).data.code,
+        "VERSION_CONFLICT",
+      );
+    } finally {
+      await other.close();
+      peer.dispose();
+    }
+    await choose("b", [p], region);
+    assert.deepEqual(
+      (await call(client, "sand_context", check)).data,
+      first.data,
+    );
+    for (const args of [
+      { inspect: true },
+      { expectedFingerprint },
+      { ...check, viewId: "b" },
+      { ...check, viewId: "missing" },
+    ]) {
+      const r = await call(client, "sand_context", args);
+      assert.equal(r.isError, true, r.text);
+      assert.ok(!r.data.selection);
+    }
+    const moved = await call(client, "app_view", {
+      action: "camera",
+      viewId: "a",
+      boardId,
+      camera: { x: 12, y: 0, zoom: 2, extra: "镜头私有字段" },
+    });
+    assert.equal(moved.isError, false, moved.text);
+    assert.equal(
+      (await call(client, "sand_context", check)).data.code,
+      "VERSION_CONFLICT",
+    );
+    const now = await call(client, "sand_context", inspect);
+    assert.equal(now.isError, false, now.text);
+    assert.ok(!now.text.includes("镜头私有字段"));
+    await choose("a", []);
+    assert.equal((await call(client, "sand_context", inspect)).isError, true);
+    await choose("a", [p], region);
+    const changed = await call(client, "app_edit", {
+      commands: [{ op: "object.create", type: "base.note", title: "后续" }],
+    });
+    assert.equal(changed.isError, false, changed.text);
+    assert.equal(
+      (await call(client, "sand_context", inspect)).data.code,
+      "VERSION_CONFLICT",
+    );
+    assert.equal(readAgentReads(session.db()).rows, 0);
+    const live = await call(client, "sand_context", { viewId: "a" });
+    assert.equal((live.data.recentHumanEdits as unknown[]).length, 2);
+    assert.deepEqual(
+      (await call(client, "sand_context")).data.recentHumanEdits,
+      [],
+    );
+  } finally {
+    await session.close();
+  }
+});

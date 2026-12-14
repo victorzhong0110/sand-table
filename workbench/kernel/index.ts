@@ -75,6 +75,7 @@ export {
   boardContents,
   changesSince,
   context,
+  inspectSelection,
   INTERSECTION_QUERY_DEFAULT,
   INTERSECTION_QUERY_MAX,
   listActivities,
