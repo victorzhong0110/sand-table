@@ -70,6 +70,9 @@ export function aiRequest(
     selection: {
       scope,
       viewId,
+      ...(scope === "selection" && board.views[viewId].region
+        ? { region: { ...board.views[viewId].region } }
+        : {}),
       presentationIds: instances.map(({ id }) => id),
     },
     contextVersion: board.contentRevision,

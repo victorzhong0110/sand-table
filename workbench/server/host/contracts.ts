@@ -9,8 +9,20 @@ export const boardScope = z.object({
 });
 export const sessionIdentity = z.object({ id, createdAt: revision });
 const positiveVersion = revision.min(1);
+const fraction = z.number().min(0).max(1);
+const region = z
+  .object({
+    revision,
+    left: fraction,
+    top: fraction,
+    right: fraction,
+    bottom: fraction,
+  })
+  .strict()
+  .refine((r) => r.left < r.right && r.top < r.bottom);
 const selection = z
   .object({
+    region: region.optional(),
     scope: z.enum(["board", "selection"]),
     viewId: id,
     presentationIds: z.array(id).max(200),
@@ -36,6 +48,7 @@ const position = z.object({
 export const spatialContext = z.object({
   boardId: id,
   boardVersion: positiveVersion,
+  region: region.optional(),
   viewId: id,
   revision,
   presentations: z.array(position).max(200),

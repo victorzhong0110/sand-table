@@ -122,7 +122,7 @@ function Workbench() {
   const activitiesRef = useRef<Board["activities"]>([]);
   const spaceActivitiesRef = useRef<Board["spaceActivities"]>([]);
   /* v3 的视角由界面自己掌握：内核的 views 表没有读接口（见 T20 的说明）。 */
-  const viewRef = useRef<V3View & { regionRevision?: number }>({
+  const viewRef = useRef<V3View>({
     id: viewId,
     spaceId: "",
     selection: [],
@@ -664,10 +664,7 @@ function Workbench() {
   }
   async function saveSelection(
     selection: string[],
-    {
-      region,
-      subject,
-    }: { region?: { revision: number }; subject?: unknown } = {},
+    { region, subject }: { region?: V3View["region"]; subject?: unknown } = {},
   ) {
     await callTool("app_view", {
       action: "select",
@@ -680,7 +677,7 @@ function Workbench() {
     viewRef.current = {
       ...viewRef.current,
       selection,
-      regionRevision: region?.revision,
+      region,
     };
   }
   function edit(data: Record<string, unknown>) {
@@ -773,7 +770,7 @@ function Workbench() {
       viewRef.current = {
         ...viewRef.current,
         spaceId,
-        regionRevision: undefined,
+        region: undefined,
         selection,
         camera,
       };
@@ -922,7 +919,7 @@ function Workbench() {
         viewRef.current = {
           ...viewRef.current,
           spaceId: opened,
-          regionRevision: items[0]?.region?.revision,
+          region: items[0]?.region,
           selection,
           camera: viewCamera(existing?.camera) ?? viewRef.current.camera,
         };
@@ -1177,7 +1174,6 @@ function Workbench() {
   if (board.presentation !== "code")
     return withViewRuntime(
       <CanvasShell
-        regionRevision={viewRef.current.regionRevision}
         board={board}
         viewId={viewId}
         busy={busy}

@@ -72,7 +72,6 @@ function typingTarget(target: EventTarget | null) {
 
 export function CanvasShell({
   board: b,
-  regionRevision,
   viewId,
   busy,
   error,
@@ -95,7 +94,6 @@ export function CanvasShell({
 }: {
   board: Board;
   viewId: string;
-  regionRevision?: number;
   busy: boolean;
   error: string;
   action: Action;
@@ -818,7 +816,7 @@ export function CanvasShell({
             <div className="ai-selection-trigger">
               {viewRuntime && selected && view.selection.length === 1 && (
                 <RegionPicker
-                  saved={regionRevision === b.revision}
+                  saved={view.region?.revision === b.revision}
                   key={JSON.stringify([viewId, selected.id, b.revision])}
                   id={selected.id}
                   revision={b.revision}
