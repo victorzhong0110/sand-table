@@ -132,6 +132,7 @@ export async function startLocal(options: {
     string,
     { lastSeen: number; lastTool?: string }
   >();
+  let primaryProfile: string | undefined;
   const config = connectionConfig(options.sessionFile, mcpEntry);
   // The browser always attaches Origin to same-origin POSTs, so the same
   // comparison that guards /rpc also proves a request came from our own page.
@@ -334,7 +335,15 @@ export async function startLocal(options: {
         return;
       }
       if (path === "/bootstrap") {
-        json({ boardResult: await primary(), config, status: status() });
+        const profile = data?.viewProfile;
+        if (typeof profile === "string" && /^[a-f0-9-]{36}$/.test(profile))
+          primaryProfile ??= profile;
+        json({
+          boardResult: await primary(),
+          config,
+          status: status(),
+          primaryView: profile === primaryProfile,
+        });
         return;
       }
       if (path === "/status") {

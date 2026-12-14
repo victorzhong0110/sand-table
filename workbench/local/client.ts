@@ -311,8 +311,46 @@ function stopOpening(cycle: number) {
   opening = false;
   element("opening").hidden = true;
 }
+// 受限画布不能读页面存储。宿主用页面生命周期锁区分复制了 sessionStorage 的标签页。
+function profileId() {
+  const key = "sand-view-profile";
+  try {
+    const id = localStorage.getItem(key) || crypto.randomUUID();
+    localStorage.setItem(key, id);
+    return id;
+  } catch {
+    return crypto.randomUUID();
+  }
+}
+const viewProfile = profileId();
+let windowView: Promise<string> | undefined;
+async function acquireView(primary: boolean) {
+  const key = "sand-window-view";
+  const prefix = primary ? "local-human" : "local-human:" + viewProfile;
+  if (!navigator.locks) return "local-human:" + crypto.randomUUID();
+  const saved = sessionStorage.getItem(key);
+  const preferred = saved?.startsWith(prefix + ":") ? saved : prefix;
+  function claim(candidate: string): Promise<string> {
+    return new Promise<string>((resolve, reject) => {
+      void navigator.locks
+        .request(candidate, { ifAvailable: true }, async (lock) => {
+          if (!lock) {
+            resolve(claim(prefix + ":" + crypto.randomUUID()));
+            return;
+          }
+          resolve(candidate);
+          await new Promise(() => {});
+        })
+        .catch(reject);
+    });
+  }
+  const id = await claim(preferred);
+  sessionStorage.setItem(key, id);
+  return id;
+}
 async function mount(cycle: number) {
-  const boot = await request("/bootstrap");
+  const boot = await request("/bootstrap", { viewProfile });
+  const viewId = await (windowView ??= acquireView(boot.primaryView));
   if (cycle !== openCycle) return;
   boardId = resultData(boot.boardResult).id;
   window.__sandBoardId = boardId;
@@ -333,6 +371,7 @@ async function mount(cycle: number) {
   const old = document.querySelector("iframe");
   if (!old) throw Error("页面上没有白板框架，无法重新连接。");
   const frame = document.createElement("iframe");
+  frame.name = viewId;
   frame.title = "Sand Table 白板";
   frame.setAttribute("sandbox", "allow-scripts");
   old.replaceWith(frame);
