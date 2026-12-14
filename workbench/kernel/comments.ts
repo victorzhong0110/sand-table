@@ -53,20 +53,40 @@ export function readComments(
   db: Db,
   objectId: string,
   presentationId?: string,
+  page?: { offset: number; revision?: number },
 ) {
   return readOnly(db, () => {
+    const revision = Number(getMeta(db, "revision"));
+    if (
+      page &&
+      (!Number.isSafeInteger(page.offset) ||
+        page.offset < 0 ||
+        (page.offset > 0 && page.revision === undefined))
+    )
+      throw new CommandError(
+        "INVALID_DATA",
+        "续读讨论时需要上页修订号与有效偏移量。",
+      );
+    if (page?.revision !== undefined && page.revision !== revision)
+      throw new CommandError(
+        "VERSION_CONFLICT",
+        "讨论或项目已变化，请从第一页重新读取。",
+      );
+    const limit = page ? 20 : 200;
     const target = db
       .prepare(
         "SELECT version, deleted_rev AS removed FROM objects WHERE id = ?",
       )
       .get(objectId);
-    if (!target)
+    if (!target || (page && target.removed !== null))
       throw new CommandError("NOT_FOUND", "找不到评论所附的对象。", null);
     if (
       presentationId &&
       !db
-        .prepare("SELECT 1 FROM presentations WHERE id = ? AND object_id = ?")
-        .get(presentationId, objectId)
+        .prepare(
+          "SELECT 1 FROM presentations WHERE id = ? AND object_id = ? AND (? = 0 OR deleted_rev IS NULL)",
+        )
+        .get(presentationId, objectId, page ? 1 : 0)
     )
       throw new CommandError("NOT_FOUND", "此展示不属于评论所附的对象。", null);
     const rows = db
@@ -100,7 +120,7 @@ export function readComments(
          FROM tree t
          JOIN owners r ON r.target_id = t.id AND r.kind = 'base.reply_to'
          JOIN objects c ON c.id = r.source_id AND c.type = 'base.comment'
-         LIMIT 201
+         LIMIT ?
        )
        SELECT c.id, t.rootId, t.parentId, roots.presentationId, roots.placementRemoved,
          t.threadRemoved,
@@ -110,11 +130,19 @@ export function readComments(
          c.version, c.created_at AS createdAt, c.created_by AS createdBy
        FROM tree t JOIN roots ON roots.id = t.rootId
        JOIN objects c ON c.id = t.id
-       ORDER BY c.created_at, c.id`,
+       WHERE ?=0 OR (t.threadRemoved=0 AND (roots.presentationId IS NULL OR roots.placementRemoved=0))
+       ORDER BY c.created_at, c.id LIMIT ? OFFSET ?`,
       )
-      .all(objectId, presentationId ?? null);
+      .all(
+        objectId,
+        presentationId ?? null,
+        page ? -1 : 201,
+        page ? 1 : 0,
+        limit + 1,
+        page?.offset ?? 0,
+      );
     const targetRemoved = target.removed !== null;
-    const entries = rows.slice(0, 200).map((row): CommentEntry => ({
+    const entries = rows.slice(0, limit).map((row): CommentEntry => ({
       id: String(row.id),
       rootId: String(row.rootId),
       parentId: row.parentId ? String(row.parentId) : null,
@@ -135,7 +163,7 @@ export function readComments(
       targetVersion: Number(target.version),
       targetRemoved,
       entries,
-      truncated: rows.length > 200,
+      truncated: rows.length > limit,
     };
   });
 }
