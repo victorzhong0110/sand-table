@@ -244,7 +244,12 @@ export type ToolRegistrar = {
     shape: Record<string, unknown> | { readonly "~standard": unknown },
     handler: (
       args: any,
-      ctx: { actor: Actor; db: Db; registry: Registry },
+      ctx: {
+        actor: Actor;
+        db: Db;
+        registry: Registry;
+        observationScope?: string;
+      },
     ) => unknown,
     options?: { appOnly?: boolean; readOnly?: boolean; ui?: boolean },
   ): void;

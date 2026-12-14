@@ -14,7 +14,7 @@
     "test": "node --disable-warning=ExperimentalWarning --experimental-strip-types --test tests/*.test.ts",
     "test:browser": "node --disable-warning=ExperimentalWarning --experimental-strip-types tests/browser.ts",
     "launch": "node --disable-warning=ExperimentalWarning --experimental-strip-types local/main.ts",
-    "test:local": "node --disable-warning=ExperimentalWarning --experimental-strip-types tests/local.ts",
+    "test:local": "node --disable-warning=ExperimentalWarning --experimental-strip-types tests/local.ts && node --disable-warning=ExperimentalWarning --experimental-strip-types tests/context-bridge.ts",
     "test:full": "npm run package:mcpb && node --experimental-strip-types tests/full.ts",
     "acceptance": "node --disable-warning=ExperimentalWarning --experimental-strip-types acceptance/kit.ts",
     "package:mcpb": "node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/package-mcpb.ts",

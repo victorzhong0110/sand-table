@@ -252,7 +252,7 @@ export function registerCoreTools(
         observationKeys.set(ctx.db, key);
       }
       const fingerprint = createHmac("sha256", key)
-        .update(JSON.stringify(state))
+        .update(JSON.stringify([ctx.observationScope ?? null, state]))
         .digest("hex");
       if (args.expectedFingerprint && args.expectedFingerprint !== fingerprint)
         throw new CommandError(

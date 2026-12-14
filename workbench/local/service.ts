@@ -130,14 +130,20 @@ export async function startLocal(options: {
     startedAt = Date.now();
   const connections = new Map<
     string,
-    { lastSeen: number; lastTool?: string }
+    { lastSeen: number; lastTool?: string; observationScope: string }
   >();
   let primaryProfile: string | undefined;
   const config = connectionConfig(options.sessionFile, mcpEntry);
   // The browser always attaches Origin to same-origin POSTs, so the same
   // comparison that guards /rpc also proves a request came from our own page.
   const sameOrigin = (req: IncomingMessage) => req.headers.origin === origin;
-  const dispatch = async (method: string, params: any) => {
+  const dispatch = async (method: string, params: any, scope = "browser") => {
+    if (method === "tools/call" && params?.name === "sand_context") {
+      return client.callTool({
+        ...params,
+        _meta: { ...params._meta, "sand-table/observationScope": scope },
+      });
+    }
     if (method === "tools/call") return client.callTool(params);
     if (method === "resources/read") return client.readResource(params);
     throw Error("Unsupported RPC method.");
@@ -172,7 +178,7 @@ export async function startLocal(options: {
     return {
       connections: [...connections.entries()]
         .filter(([, c]) => Date.now() - c.lastSeen < 45000)
-        .map(([id, c]) => ({ id, ...c })),
+        .map(([id, { lastSeen, lastTool }]) => ({ id, lastSeen, lastTool })),
       startedAt,
       boardId: primaryBoardId,
     };
@@ -313,25 +319,30 @@ export async function startLocal(options: {
           json({ error: "Invalid connection identity" }, 400);
           return;
         }
+        const observationScope =
+          connections.get(data.connectionId)?.observationScope ??
+          randomBytes(24).toString("hex");
         if (path === "/agent/status") {
           if (data.state === "disconnected")
             connections.delete(data.connectionId);
           else
             connections.set(data.connectionId, {
               ...connections.get(data.connectionId),
+              observationScope,
               lastSeen: Date.now(),
             });
           json({ ok: true });
           return;
         }
         connections.set(data.connectionId, {
+          observationScope,
           lastSeen: Date.now(),
           lastTool:
             typeof data.params?.name === "string"
               ? data.params.name.slice(0, 100)
               : data.method,
         });
-        json(await dispatch(data.method, data.params));
+        json(await dispatch(data.method, data.params, observationScope));
         return;
       }
       if (path === "/bootstrap") {
