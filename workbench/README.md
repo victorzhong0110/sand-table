@@ -1,6 +1,6 @@
 # Sand Table Workbench
 
-源码只读 MCP 服务器、MCP App 与本地浏览器呈现入口。使用已有 Agent，不包含模型运行时。实现位置、约束及验收边界见 [IMPLEMENTATION.md](docs/IMPLEMENTATION.md)。
+当前工作台包括白板、MCP 工具、MCP App 与本机浏览器宿主，使用你已连接的 AI。代码索引只读，白板内容可写，外部文件另走提案与确认。见[当前能力](../README.md)、[工程契约](../docs/kernel-v3/README.md)和[产品方向](../docs/vision/README.md)。
 
 日常从仓库根目录执行（不必绑定仓库）：
 
@@ -65,7 +65,7 @@ test:full 启动本地工作台，核对 MCPB 安装包能连上同一会话，�
 
 - [实际客户端与真人路径](docs/HOST_ACCEPTANCE.md)
 - [封存、匿名评分与对话对照](acceptance/README.md)
-- [开发规划和范围](../docs/DEVELOPMENT_PLAN.zh-CN.md)
+- [能力边界与验证场景](../docs/vision/validation.md)
 
 ## MCPB 安装包
 

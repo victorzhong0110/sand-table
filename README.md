@@ -1,10 +1,16 @@
 # Sand Table
 
-一张人和 AI 可以共同读写的白板。把正在想的事情摆出来，选中其中几项，直接问已经连接的 AI。一个对象可以同时出现在不同白板上，内容共享，位置各自独立。
+**Sand Table 希望让人和自己的 AI 面对同一个项目，直接指出感兴趣的地方，试着改变它，看见后果，再决定怎样影响现实。**
 
-[自由白板样稿](docs/interaction/Sand-Table-Freeform.html) · [上手与实测](docs/interaction/README.md) · [下一轮交互设计](docs/kernel-v3/08-interaction.md) · [文档导航](docs/README.md)
+[为什么做 Sand Table](docs/vision/README.md) · [一块没有名字的空白如何成为研究对象](docs/vision/interaction.md) · [研究与验证](docs/vision/alignment.md) · [完整文档](docs/README.md)
 
-样稿下载后直接用浏览器打开。点「空白板」从头画，双击改字，拖角点缩放，点箭头改接两端。当前样稿使用本机数据与规则演示。下方命令打开正式工作台。
+## 今天可以使用的工作台
+
+打开一块可以共同读写的白板。摆出正在想的事情，选中其中几项，直接问已经连接的 AI。一个对象可以出现在不同白板上，内容共享，位置各自独立。任意区域指认、跨程序的隔离试验与现实反馈仍是[待验证的目标](docs/vision/validation.md)。
+
+[上手指南](workbench/docs/QUICKSTART.md) · [自由白板样稿与实测](docs/interaction/README.md) · [两种开场的样稿与设计讨论](docs/history/2026-12/README.md)
+
+两份样稿可以单独下载体验。自由白板演示编辑和依赖试算，《一张便签的去向》演示进入、追踪与返回。样稿使用本地数据和预设规则。下方命令打开正式工作台。
 
 ## 打开白板
 
