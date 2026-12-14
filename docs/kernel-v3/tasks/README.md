@@ -47,6 +47,7 @@ T83、T84 已在 #121、#122 合入。T85 记录交互审查，T89 为独立样�
 | [T89](T89-freeform-board.md) | 自由编辑白板样稿 | chatgpt | T85 |
 | [T91](T91-composable-views.md) | 同一份内容的可组合视角 | chatgpt | T89、T40、T48、T49 |
 | [T93](T93-viewer-intent.md) | 共同研究的产品原则、逐层观看、研究设计与讨论归档（仅文档） | chatgpt | T91 |
+| [T94](T94-region-reference.md) | 在单个展示上框出任意区域交给 AI | chatgpt | T93 |
 | [T90](T90-direct-editing.md) | 在正式白板上直接编辑图中的元素 | 待分配 | T89、T30、T33 |
 | [T86](T86-selection-snapshot.md) | 让 AI 读到发问时指着的对象 | 待分配 | T85、T80、T90 |
 | [T87](T87-board-playback.md) | 在原对象上播放可打断的讲解 | 待分配 | T86、T72 |

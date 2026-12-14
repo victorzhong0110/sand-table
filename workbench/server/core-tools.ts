@@ -224,7 +224,7 @@ export function registerCoreTools(
 
   registrar.tool(
     "sand_context",
-    "See what the person is looking at now: the open board, the selection, and what they changed since you last called this. A selection may include subject with the observed objectId, version and optional rowKey picked in a lens. Read that source before editing.",
+    "See what the person is looking at now: the open board, the selection, and what they changed since you last called this. A selection may include subject with the observed objectId, version and optional rowKey picked in a lens. Read that source before editing. A region is a temporary rectangle on the displayed presentation at revision, with left/top/right/bottom normalized to 0..1 from top left. It provides no pixels, data identity or permission to edit.",
     { viewId: z.string().min(1).optional() },
     (args, ctx) => context(ctx.db, ctx.actor, args.viewId, ctx.registry),
     { readOnly: true },

@@ -412,6 +412,62 @@ try {
   assert.equal(pin.mode, "free");
   assert.deepEqual(await data(created.parts), before.data);
   await button(peer, "退出全屏").click();
+  async function checkRegion(expected: string) {
+    const pick = f.getByRole("button", { name: "框选给 AI", exact: true });
+    await pick.click();
+    await page.keyboard.press("Escape");
+    await pick.click();
+    const overlay = f.locator(".region-picker");
+    const area = await overlay.boundingBox();
+    assert.ok(area);
+    await page.mouse.move(
+      area.x + area.width * 0.6,
+      area.y + area.height * 0.6,
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+      area.x + area.width * 0.3,
+      area.y + area.height * 0.4,
+      {
+        steps: 8,
+      },
+    );
+    await page.mouse.up();
+    await wait(
+      async () => !!(await call("sand_context")).selection[0]?.region,
+      "局部框选",
+    );
+    const picked = (await call("sand_context")).selection[0];
+    assert.equal(picked.objectId, expected);
+    assert.equal(picked.subject, undefined);
+    console.log("框选读回", expected, picked.region);
+    for (const [k, v] of Object.entries({
+      left: 0.3,
+      top: 0.4,
+      right: 0.6,
+      bottom: 0.6,
+    }))
+      assert.ok(Math.abs(picked.region[k] - v) < 0.015);
+    await f.getByRole("button", { name: /询问选区/ }).click();
+    await button(f.locator("body"), "收起 AI 协作").click();
+    const clear = f.getByText("清除区域", { exact: true });
+    await clear.waitFor();
+    if (expected === created.parts) {
+      await page.reload();
+      await clear.waitFor();
+      await f.getByRole("button", { name: "适应", exact: true }).click();
+    }
+    assert.deepEqual(
+      (await call("sand_context")).selection[0].region,
+      picked.region,
+    );
+    await clear.click();
+    await clear.waitFor({ state: "detached" });
+    await wait(
+      async () => !(await call("sand_context")).selection[0]?.region,
+      "清除框选",
+    );
+  }
   await button(peer, "指给 AI").click();
   await wait(
     async () => !!(await call("sand_context")).selection[0]?.subject,
@@ -425,6 +481,12 @@ try {
     rowKey: "cell",
   });
   console.log("sand_context", chosen.subject);
+  await checkRegion(peerId);
+  await button(peer, "指给 AI").click();
+  await wait(
+    async () => !!(await call("sand_context")).selection[0]?.subject,
+    "重新指认来源",
+  );
   await call("sand_edit", {
     label: "外部修订",
     commands: [
@@ -442,6 +504,7 @@ try {
   await mode(peer, "free");
   await mode(lens, "space");
   assert.deepEqual(binding(await snapshot()).attributes.pins[0], pin);
+  await f.getByRole("button", { name: "适应", exact: true }).click();
   await row(lens, "cell").press("Enter");
   await marked(peer, "cell");
   await button(lens, "原件").click();
@@ -450,6 +513,7 @@ try {
       (await call("sand_context")).selection[0]?.objectId === created.parts,
     "返回原件",
   );
+  await checkRegion(created.parts);
   await table
     .getByText("试制件", { exact: true })
     .first()

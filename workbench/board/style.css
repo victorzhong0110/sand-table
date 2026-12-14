@@ -1823,7 +1823,19 @@ main.canvas-app {
   padding: 4px 0;
   display: block;
 }
+.region-picker {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  cursor: crosshair;
+  outline: 2px dashed #0078d4;
+  touch-action: none;
+  pointer-events: auto;
+}
 .ai-selection-trigger {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
   position: absolute;
   z-index: 6;
   bottom: 85px;

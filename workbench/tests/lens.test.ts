@@ -246,6 +246,7 @@ test("指给 AI 的行须属于选中展示所观察的对象，换版本或换�
     make("board", "base.board"),
     make("lens", "base.lens"),
     make("other"),
+    make("anotherBoard", "base.board"),
     {
       op: "object.create",
       type: table.type,
@@ -268,6 +269,24 @@ test("指给 AI 的行须属于选中展示所观察的对象，换版本或换�
   const select = { viewId: "a", boardId: c.board, selection: [c.p] };
   const subject = { objectId: c.t, version: 1, rowKey: "two" };
   const chosen = () => context(db, actor, "a").selection[0];
+  setView(db, select, 1);
+  const revision = context(db, actor, "a").revision;
+  const region = { revision, left: 0, top: 0.2, right: 1, bottom: 0.6 };
+  for (const invalid of [
+    { region, subject },
+    { region, boardId: c.anotherBoard },
+    { region, selection: [] },
+    { region: { ...region, revision: revision - 1 } },
+    { region: { ...region, right: 0 } },
+    { region: { ...region, top: -1 } },
+    { region: { ...region, bottom: NaN } },
+  ]) {
+    assert.throws(() => setView(db, { ...select, ...invalid }, 1));
+  }
+  setView(db, { ...select, region }, 1);
+  assert.deepEqual(chosen().region, region);
+  assert.equal(context(db, actor, "a").revision, revision);
+  setView(db, { ...select, viewId: "b", region }, 1);
   assert.throws(() =>
     setView(db, { ...select, subject: { objectId: c.other, version: 1 } }, 1),
   );
@@ -276,10 +295,12 @@ test("指给 AI 的行须属于选中展示所观察的对象，换版本或换�
   );
   setView(db, { ...select, subject }, 1);
   assert.deepEqual(chosen().subject, subject);
+  assert.equal(chosen().region, undefined);
   setView(db, select, 2);
   assert.equal(chosen().subject, undefined);
   setView(db, { ...select, subject }, 3);
   edit([{ op: "object.update", id: c.t, title: "更新" }]);
+  assert.equal(context(db, actor, "b").selection[0].region, undefined);
   assert.equal(chosen().subject, undefined);
 });
 
