@@ -448,7 +448,21 @@ try {
       bottom: 0.6,
     }))
       assert.ok(Math.abs(picked.region[k] - v) < 0.015);
-    await f.getByText("清除区域", { exact: true }).click();
+    await f.getByRole("button", { name: /询问选区/ }).click();
+    await button(f.locator("body"), "收起 AI 协作").click();
+    const clear = f.getByText("清除区域", { exact: true });
+    await clear.waitFor();
+    if (expected === created.parts) {
+      await page.reload();
+      await clear.waitFor();
+      await f.getByRole("button", { name: "适应", exact: true }).click();
+    }
+    assert.deepEqual(
+      (await call("sand_context")).selection[0].region,
+      picked.region,
+    );
+    await clear.click();
+    await clear.waitFor({ state: "detached" });
     await wait(
       async () => !(await call("sand_context")).selection[0]?.region,
       "清除框选",

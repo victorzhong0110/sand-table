@@ -83,6 +83,15 @@ function readableError(error: unknown): string {
 }
 const SANDBOX_VIEW_ID = "local-human";
 
+function viewCamera(value?: { x?: unknown; y?: unknown; zoom?: unknown }) {
+  if (
+    value &&
+    typeof value.x === "number" &&
+    typeof value.y === "number" &&
+    typeof value.zoom === "number"
+  )
+    return { x: value.x, y: value.y, zoom: value.zoom };
+}
 function storedViewId() {
   /* 沙箱 iframe 没有同源权限，sessionStorage 随页面一起丢掉。
      同一份工作空间用固定视角编号，重新打开才能读回白板和镜头。 */
@@ -112,7 +121,7 @@ function Workbench() {
   const activitiesRef = useRef<Board["activities"]>([]);
   const spaceActivitiesRef = useRef<Board["spaceActivities"]>([]);
   /* v3 的视角由界面自己掌握：内核的 views 表没有读接口（见 T20 的说明）。 */
-  const viewRef = useRef<V3View>({
+  const viewRef = useRef<V3View & { regionRevision?: number }>({
     id: viewId,
     spaceId: "",
     selection: [],
@@ -652,19 +661,31 @@ function Workbench() {
       if (!options.background) setBusy(false);
     }
   }
+  async function saveSelection(
+    selection: string[],
+    {
+      region,
+      subject,
+    }: { region?: { revision: number }; subject?: unknown } = {},
+  ) {
+    await callTool("app_view", {
+      action: "select",
+      viewId,
+      boardId: storeRef.current?.cache.boardId,
+      selection,
+      region,
+      subject,
+    });
+    viewRef.current = {
+      ...viewRef.current,
+      selection,
+      regionRevision: region?.revision,
+    };
+  }
   function edit(data: Record<string, unknown>) {
     /* 视角只有选择与镜头；备注、导览、分组还没有对应的内核接口。 */
     if (Array.isArray(data.selection)) {
-      const selection = data.selection as string[];
-      viewRef.current = { ...viewRef.current, selection };
-      return callTool("app_view", {
-        action: "select",
-        viewId,
-        selection,
-      }).then(() => {
-        refreshV3Board();
-        return true;
-      });
+      return operateV3({ kind: "select", ids: data.selection });
     }
     return Promise.reject(
       Error("这一版内核还没有这个操作。请重新载入白板后再试。"),
@@ -707,16 +728,7 @@ function Workbench() {
     const kind = String(operation.kind ?? "");
     if (kind === "select") {
       const selection = [...(operation.ids ?? [])];
-      viewRef.current = { ...viewRef.current, selection };
-      /* 视角是第一次建立：内核要知道这块视角在看哪块白板。 */
-      await callTool("app_view", {
-        action: "select",
-        viewId,
-        boardId: storeRef.current?.cache.boardId,
-        selection,
-        ...(operation.region ? { region: operation.region } : {}),
-        ...(operation.subject ? { subject: operation.subject } : {}),
-      });
+      await saveSelection(selection, operation);
       refreshV3Board();
       return true;
     }
@@ -756,18 +768,11 @@ function Workbench() {
             (item: unknown): item is string => typeof item === "string",
           )
         : [];
-      const rawCamera = operation.camera as
-        { x?: unknown; y?: unknown; zoom?: unknown } | undefined;
-      const camera =
-        rawCamera &&
-        typeof rawCamera.x === "number" &&
-        typeof rawCamera.y === "number" &&
-        typeof rawCamera.zoom === "number"
-          ? { x: rawCamera.x, y: rawCamera.y, zoom: rawCamera.zoom }
-          : { x: 24, y: 24, zoom: 1 };
+      const camera = viewCamera(operation.camera) ?? { x: 24, y: 24, zoom: 1 };
       viewRef.current = {
         ...viewRef.current,
         spaceId,
+        regionRevision: undefined,
         selection,
         camera,
       };
@@ -842,18 +847,7 @@ function Workbench() {
     if (operation.kind === "create") {
       const created = written?.created ?? {};
       const presentationId = created["newP"];
-      if (presentationId) {
-        viewRef.current = {
-          ...viewRef.current,
-          selection: [String(presentationId)],
-        };
-        await callTool("app_view", {
-          action: "select",
-          viewId,
-          boardId: store.cache.boardId,
-          selection: [String(presentationId)],
-        });
-      }
+      if (presentationId) await saveSelection([String(presentationId)]);
     }
     /* 自己写完立刻拉一次增量：界面不用等下一个整秒。 */
     await store.sync();
@@ -915,37 +909,21 @@ function Workbench() {
         if (typeof savedId === "string" && savedId) opened = savedId;
         if (Array.isArray(existing?.navStack))
           navStackRef.current = existing.navStack;
-        const camera = existing?.camera;
-        const selection = Array.isArray(existing?.selection)
-          ? existing.selection.flatMap((item: unknown) => {
-              if (typeof item === "string") return [item];
-              if (
-                item &&
-                typeof item === "object" &&
-                typeof (item as { presentationId?: unknown }).presentationId ===
-                  "string"
-              )
-                return [(item as { presentationId: string }).presentationId];
-              return [];
-            })
+        const items = Array.isArray(existing?.selection)
+          ? existing.selection
           : [];
+        const selection = items.flatMap(
+          (item: string | { presentationId?: string }) => {
+            const id = typeof item === "string" ? item : item?.presentationId;
+            return typeof id === "string" ? [id] : [];
+          },
+        );
         viewRef.current = {
           ...viewRef.current,
           spaceId: opened,
+          regionRevision: items[0]?.region?.revision,
           selection,
-          ...(camera &&
-          typeof camera === "object" &&
-          typeof (camera as { x?: unknown }).x === "number" &&
-          typeof (camera as { y?: unknown }).y === "number" &&
-          typeof (camera as { zoom?: unknown }).zoom === "number"
-            ? {
-                camera: {
-                  x: (camera as { x: number }).x,
-                  y: (camera as { y: number }).y,
-                  zoom: (camera as { zoom: number }).zoom,
-                },
-              }
-            : {}),
+          camera: viewCamera(existing?.camera) ?? viewRef.current.camera,
         };
       } catch {
         knownView = false;
@@ -1198,6 +1176,7 @@ function Workbench() {
   if (board.presentation !== "code")
     return withViewRuntime(
       <CanvasShell
+        regionRevision={viewRef.current.regionRevision}
         board={board}
         viewId={viewId}
         busy={busy}

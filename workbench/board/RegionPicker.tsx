@@ -22,16 +22,17 @@ type Box = ReturnType<typeof bounds>;
 export function RegionPicker({
   id,
   revision,
+  saved,
   select,
 }: {
   id: string;
   revision: number;
-  select: (region?: Box & { revision: number }) => Promise<boolean>;
+  saved: boolean;
+  select: (region?: Box & { revision: number }) => void;
 }) {
   const [node, setNode] = useState<HTMLElement | null>(null);
   const [start, setStart] = useState<Point>();
   const [box, setBox] = useState<Box>();
-  const [saved, setSaved] = useState(false);
 
   function move(e: PointerEvent<HTMLDivElement>) {
     if (!start || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
@@ -39,7 +40,7 @@ export function RegionPicker({
     setBox(b);
     if (e.type === "pointerup") {
       setStart(undefined);
-      if (b.left < b.right && b.top < b.bottom) void save(b);
+      if (b.left < b.right && b.top < b.bottom) save(b);
     }
   }
   function cancel() {
@@ -47,15 +48,9 @@ export function RegionPicker({
     setStart(undefined);
     setBox(undefined);
   }
-  async function save(region?: Box) {
+  function save(region?: Box) {
     cancel();
-
-    try {
-      if (!(await select(region && { ...region, revision }))) throw Error();
-      setSaved(!!region);
-    } catch {
-      alert("请重新选择展示");
-    }
+    select(region && { ...region, revision });
   }
   return (
     <>
@@ -72,7 +67,7 @@ export function RegionPicker({
       >
         {node ? "取消框选" : "框选给 AI"}
       </button>
-      {saved && !node && <button onClick={() => void save()}>清除区域</button>}
+      {saved && !node && <button onClick={() => save()}>清除区域</button>}
       {node &&
         createPortal(
           <div
