@@ -189,6 +189,13 @@ export type ResetResult = { reset: true; revision: number };
 
 export type ChangesSinceResult = ChangesResult | ResetResult;
 
+type ViewRegion = {
+  revision: number;
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+};
 type ViewSubject = { objectId: string; version: number; rowKey?: string };
 export type ContextResult = {
   board: { id: string; title: string } | null;
@@ -198,6 +205,7 @@ export type ContextResult = {
     type: string;
     title: string;
     subject?: ViewSubject;
+    region?: ViewRegion;
   }[];
   recentHumanEdits: { label: string; at: number; objectIds: string[] }[];
   otherAgents: {
@@ -221,6 +229,7 @@ export type ViewInput = {
   boardId?: string;
   camera?: unknown;
   selection?: string[];
+  region?: ViewRegion;
   subject?: ViewSubject;
   navStack?: unknown[];
 };
@@ -934,6 +943,27 @@ export function setView(
         "找不到这块白板。请从首页重新进入后再切换视角。",
         null,
       );
+    if (input.region !== undefined) {
+      const id = input.selection?.[0];
+      const region = checkedRegion(input.region, revisionOf(db));
+      if (
+        !region ||
+        input.subject ||
+        input.selection?.length !== 1 ||
+        !id ||
+        !db
+          .prepare(
+            "SELECT 1 FROM presentations WHERE id=? AND board_id=? AND deleted_rev IS NULL",
+          )
+          .get(id, boardId)
+      )
+        throw new CommandError(
+          "INVALID_DATA",
+          "请在当前白板重新选择一个展示并框出有效区域。",
+          null,
+        );
+      selection = JSON.stringify([id, { region }]);
+    }
     if (input.subject) {
       if (
         input.selection?.length !== 1 ||
@@ -1332,6 +1362,22 @@ function checkedSubject(
     ...(key === undefined ? {} : { rowKey: key }),
   };
 }
+function checkedRegion(
+  value: ViewRegion,
+  current: number,
+): ViewRegion | undefined {
+  if (!value || value.revision !== current) return;
+  const { left, top, right, bottom } = value;
+  if (
+    ![left, top, right, bottom].every(
+      (n) => Number.isFinite(n) && n >= 0 && n <= 1,
+    ) ||
+    left >= right ||
+    top >= bottom
+  )
+    return;
+  return { revision: current, left, top, right, bottom };
+}
 function selectionOf(
   db: Db,
   raw: unknown,
@@ -1355,7 +1401,15 @@ function selectionOf(
       ids.length === 2 && ids[1]?.subject
         ? checkedSubject(db, row.id, ids[1].subject, boardId, registry)
         : undefined;
+    const region =
+      ids.length === 2 &&
+      ids[1]?.region &&
+      !ids[1].subject &&
+      row.boardId === boardId
+        ? checkedRegion(ids[1].region, revisionOf(db))
+        : undefined;
     selection.push({
+      ...(region ? { region } : {}),
       ...(subject ? { subject } : {}),
       presentationId: row.id,
       objectId: object.id,

@@ -1,3 +1,4 @@
+import { RegionPicker } from "./RegionPicker.tsx";
 import type { HostBridge } from "../core/host-bridge.ts";
 import type { DownloadFile } from "./media/host.ts";
 import { ViewRuntimeContext, useViewRuntime } from "./views/registry.tsx";
@@ -812,13 +813,26 @@ export function CanvasShell({
               </div>
             )}
           {view && view.selection.length > 0 && panel !== "ai" && (
-            <button
-              type="button"
-              className="ai-selection-trigger"
-              onClick={() => openAI("selection")}
-            >
-              询问选区 · {view.selection.length}
-            </button>
+            <div className="ai-selection-trigger">
+              {viewRuntime && selected && view.selection.length === 1 && (
+                <RegionPicker
+                  key={JSON.stringify([viewId, selected.id, b.revision])}
+                  id={selected.id}
+                  revision={b.revision}
+                  select={async (region) =>
+                    (await operate({
+                      kind: "select",
+                      ids: [selected.id],
+                      region,
+                      reportError: true,
+                    })) === true
+                  }
+                />
+              )}
+              <button type="button" onClick={() => openAI("selection")}>
+                询问选区 · {view.selection.length}
+              </button>
+            </div>
           )}
           <ActivityLayer
             board={b}

@@ -714,6 +714,7 @@ function Workbench() {
         viewId,
         boardId: storeRef.current?.cache.boardId,
         selection,
+        ...(operation.region ? { region: operation.region } : {}),
         ...(operation.subject ? { subject: operation.subject } : {}),
       });
       refreshV3Board();

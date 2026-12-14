@@ -443,3 +443,9 @@ DSH 插件的 `sand_table_publish_artifact` 让 Agent 在已关联的白板轮�
 `app_view` 的 `select` 允许一个选中展示及可选 `subject` 详情，`sand_context` 返回校验后的 `selection[].subject`。`objectId` 是原件，`version` 是来源版本，`rowKey` 是可选表格行键。人和 AI 都用既有对象、展示和关系命令提交更改。改位置须校验关系版本，改数值须校验原表版本。
 
 详见[视角创作与验证](09-composable-views.md)。
+
+### 单个展示上的临时区域
+
+`app_view` 的 `select` 可在单个当前白板展示上附带 `region: {revision, left, top, right, bottom}`，与 `subject` 互斥。边界以展示外框左上角为原点，向右和向下归一化到 0 至 1，宽高必须为正。修订号须匹配当前项目。普通选择替换旧详情。读视图和 `sand_context` 只在修订仍匹配时返回 `selection[].region`。
+
+区域只表示当时展示中的位置。没有截图、内部滚动、局部镜头和数据映射。不要把它当成数据点、历史快照或编辑许可。无法确定所指内容时，先向人核实。
