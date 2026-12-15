@@ -533,11 +533,6 @@ export function CanvasShell({
               导出工作空间
             </button>
           )}
-          {workspacePanel?.onReload && (
-            <button type="button" onClick={workspacePanel.onReload}>
-              保留副本并重新加载
-            </button>
-          )}
         </div>
       )}
       <div className={"studio-layout " + (panel ? "has-inspector" : "")}>

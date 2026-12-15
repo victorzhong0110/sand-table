@@ -3121,7 +3121,10 @@ try {
       .getByRole("button", { name: "导出工作空间", exact: true })
       .click();
     const download = await downloadPromise;
-    const exportedText = readFileSync((await download.path())!, "utf8");
+    assert.match(download.suggestedFilename(), /[.]sand$/);
+    const bundleFile = join(root, download.suggestedFilename());
+    await download.saveAs(bundleFile);
+    const exportedText = readFileSync(bundleFile, "utf8");
     const exported = JSON.parse(exportedText);
     assert.equal(exported.format, "sand-table-workspace");
     const homeId = exported.workspace?.homeBoardId;
@@ -3140,11 +3143,15 @@ try {
         onHome.has(object.id),
     );
     assert.ok(kept?.title, "导出的文件里有首页上的「我的计划」");
-    const bundleFile = join(root, "exported-workspace.json");
-    writeFileSync(bundleFile, exportedText);
+
     const chooserPromise = page.waitForEvent("filechooser");
     await settings.getByRole("button", { name: "导入", exact: true }).click();
-    await (await chooserPromise).setFiles(bundleFile);
+    const chooser = await chooserPromise;
+    const accepted = (await chooser.element().getAttribute("accept"))?.split(
+      ",",
+    );
+    assert.ok(accepted?.includes(".sand") && accepted.includes(".json"));
+    await chooser.setFiles(bundleFile);
     await settings.getByText(/已导入/).waitFor({ timeout: 30000 });
     await settings
       .getByRole("button", { name: "切换到导入的工作空间" })

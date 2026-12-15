@@ -46,6 +46,14 @@ T25 只可在未发布的新临时库中直接恢复内容行。只导出存活�
 
 T26 读迁移不写库，写迁移与字段修改在同一事务；只改标题且迁移失败时允许保留旧 data/type_version。返回 migrationError 和 typeVersion 的接口包括 read/query/board/changes；变更工具输出契约一并更新。每步验证返回普通对象和大小上限，最终通过当前 Schema（旧版本 Schema 不要求保留）；不可将未来类型版本降级。历史快照保存真实落盘 before/after，撤销恢复旧类型版本，不把读取投影当历史原值。
 
+### 本地作品文件
+
+`.sand` 是工作空间 v3 的便携副本。app_workspace 的 export 返回 filename（sand-table-工作空间编号.sand）与 json，import 仍接收 JSON 文本。旧 .json 文件按内容识别，v2 仍走原有迁移。导入新建独立工作空间，后续编辑写入本地库，原文件保持不变。没有改变数据库格式或工具权限。
+
+以 UTF-8 JSON 保存，format 为 sand-table-workspace，formatVersion 为整数 3。exportedAt 记录导出时间。workspace 的 id、title、homeBoardId 描述来源和入口。objects、presentations、relations 保存存活对象、展示和关系，settings 和 packs 保存设置与包信息。blobs 按 sha256 标识，含 mime、bytes 和 base64。external 列出外部引用，isolation 可选。字段与读写校验见[实现](../../workbench/kernel/bundle.ts)和[往返测试](../../workbench/tests/kernel-bundle.test.ts)。第三方写入者须保留未知类型的数据及版本，遵守本节限制。
+
+这是整份作品导出。可包含敏感正文、批注、附件和路径。外部服务、引用指向的实际文件、会话、运行记录、撤销历史和审计不随文件迁移。恢复工作空间不能恢复外部访问权。受限交付用[只读发布](06-plugin-composition.md#9-发布端的独立只读入口)。
+
 ## 4. 受控绑定与公共视图服务（T34、T40、T49）
 
 T34 的 ViewProps.dispatch 只允许更新自身对象；创建评论、引用、图表、关系等由外壳明确的用户动作服务执行，不能放宽沙箱 dispatch。T34 提供 actions（宿主注入）：focusObject、openObjectPicker、createLinkedComponent；实现复用 app_edit，校验类型、范围和 expectedVersion。沙箱不获得这些跨对象动作。
