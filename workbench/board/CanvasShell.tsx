@@ -807,12 +807,25 @@ export function CanvasShell({
                 </button>
               </div>
             )}
-          {view && view.selection.length > 0 && panel !== "ai" && (
-            <div className="ai-selection-trigger">
+          {view && view.selection.length > 0 && (
+            <div
+              className="ai-selection-trigger"
+              style={panel === "ai" ? { display: "none" } : undefined}
+            >
               {viewRuntime && selected && view.selection.length === 1 && (
                 <RegionPicker
-                  saved={view.region?.revision === b.revision}
-                  key={JSON.stringify([viewId, selected.id, b.revision])}
+                  saved={
+                    view.region?.revision === b.revision
+                      ? view.region
+                      : undefined
+                  }
+                  key={JSON.stringify([
+                    b.workspaceId,
+                    b.id,
+                    viewId,
+                    selected.id,
+                    b.revision,
+                  ])}
                   id={selected.id}
                   revision={b.revision}
                   select={(region) =>

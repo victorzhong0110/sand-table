@@ -453,11 +453,69 @@ try {
       bottom: 0.6,
     }))
       assert.ok(Math.abs(picked.region[k] - v) < 0.015);
+    const inspect = f.getByRole("button", { name: "核对局部", exact: true });
+    let frozen: string | null = null;
+    if (expected === peerId) {
+      await inspect.click();
+      const img = f.getByAltText("框选时的视角图局部");
+      await img.waitFor();
+      const src = await img.getAttribute("src");
+      frozen = src;
+      assert.ok(src && src.startsWith("data:image/png;base64,"));
+      await img.evaluate(async (el) => {
+        await (el as HTMLImageElement).decode();
+      });
+      const size = await img.evaluate((el) => [
+        (el as HTMLImageElement).naturalWidth,
+        (el as HTMLImageElement).naturalHeight,
+      ]);
+      assert.ok(
+        size[0] > 0 &&
+          size[0] <= area.width * 0.62 &&
+          size[1] > 0 &&
+          size[1] <= area.height * 0.42,
+      );
+      assert.ok(
+        await img.evaluate((el) => {
+          const image = el as HTMLImageElement;
+          const canvas = document.createElement("canvas");
+          canvas.width = image.naturalWidth;
+          canvas.height = image.naturalHeight;
+          const ctx = canvas.getContext("2d")!;
+          ctx.drawImage(image, 0, 0);
+          const pixels = ctx.getImageData(
+            0,
+            0,
+            canvas.width,
+            canvas.height,
+          ).data;
+          return new Set(new Uint32Array(pixels.buffer)).size > 1;
+        }),
+        "重绘应包含可见图形",
+      );
+      await snap("preview");
+      await button(f.locator("body"), "返回原图").click();
+      const scene = peer.locator("svg[data-mode]");
+      const before = await scene.getAttribute("viewBox");
+      await scene.hover();
+      await button(peer, "放大视角").click();
+      assert.notEqual(await scene.getAttribute("viewBox"), before);
+      await inspect.click();
+      assert.equal(await img.getAttribute("src"), src);
+      assert.ok(!JSON.stringify(await snapshot()).includes(src));
+      await button(f.locator("body"), "返回原图").click();
+    } else assert.equal(await inspect.count(), 0);
     await f.getByRole("button", { name: /询问选区/ }).click();
     await button(f.locator("body"), "收起 AI 协作").click();
     const clear = f.getByText("清除区域", { exact: true });
     await clear.waitFor();
     if (expected === peerId) {
+      await inspect.click();
+      assert.equal(
+        await f.getByAltText("框选时的视角图局部").getAttribute("src"),
+        frozen,
+      );
+      await button(f.locator("body"), "返回原图").click();
       for (const context of [
         page.context(),
         await browser.newContext({ viewport: { width: 1512, height: 985 } }),
@@ -509,6 +567,7 @@ try {
       picked.region,
     );
     await clear.click();
+    await inspect.waitFor({ state: "detached" });
     await clear.waitFor({ state: "detached" });
     await wait(
       async () =>
