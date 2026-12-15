@@ -17,7 +17,33 @@ const part = z.enum(["display", "source"]);
 const grant = z
   .object({ recipient: id, part, approval: z.string().regex(/^[0-9a-f]{64}$/) })
   .strict();
-export const policy = plan.extend({ grants: z.array(grant).max(1024) });
+const agent = z
+  .object({
+    id,
+    permissions: z.array(grant.omit({ recipient: true })).max(1024),
+  })
+  .strict();
+export const policy = plan
+  .extend({
+    grants: z.array(grant).max(1024),
+    agents: z
+      .array(
+        z.discriminatedUnion("kind", [
+          agent.extend({ kind: z.literal("project") }),
+          agent.extend({ kind: z.literal("delegated"), delegator: id }),
+        ]),
+      )
+      .max(1024)
+      .default([]),
+  })
+  .refine(({ agents, grants }) => {
+    const names = new Set(agents.map((a) => a.id));
+    return (
+      names.size === agents.length &&
+      !grants.some((g) => names.has(g.recipient)) &&
+      !agents.some((a) => a.kind === "delegated" && names.has(a.delegator))
+    );
+  }, "参与者编号重复，或委托人不是独立的人。");
 export type Part = z.infer<typeof part>;
 const denied = "此内容未获批准或已变化，请联系发布者。";
 
@@ -93,25 +119,93 @@ export function preview(db: Db, input: unknown, kind: Part) {
   return { content, approval };
 }
 
+type Policy = z.infer<typeof policy>;
+function identity(policy: Policy, recipient: string) {
+  const agent = policy.agents.find((a) => a.id === recipient);
+  return {
+    recipient,
+    kind: agent?.kind ?? "human",
+    delegator: agent?.kind === "delegated" ? agent.delegator : null,
+  };
+}
+type Identity = ReturnType<typeof identity>;
+export type Decision = Identity & {
+  workspace: string;
+  part: Part;
+  allowed: boolean;
+  at: number;
+};
+type Audit = (event: Decision) => void;
+
+// 连接绑定身份，权限每次从发布端重读。委托人变更时必须建立新连接。
+export function publicationReader(
+  db: Db,
+  load: () => unknown,
+  recipient: string,
+  audit?: Audit,
+) {
+  const initial = policy.parse(load());
+  const actor = identity(initial, id.parse(recipient));
+  const workspace = initial.workspace;
+  return (kind: Part) => {
+    let content: string | undefined;
+    try {
+      const current = policy.parse(load());
+      const now = identity(current, recipient);
+      if (
+        current.workspace !== workspace ||
+        now.kind !== actor.kind ||
+        now.delegator !== actor.delegator
+      )
+        throw Error();
+      const { agents, grants, ...scope } = current;
+      const direct = (who: string) =>
+        grants.filter((g) => g.recipient === who && g.part === kind);
+      const agent = agents.find((a) => a.id === recipient);
+      const own = agent
+        ? agent.permissions.filter((g) => g.part === kind)
+        : direct(recipient);
+      const sponsor = actor.delegator ? direct(actor.delegator) : null;
+      const allowed = own.filter(
+        (g) =>
+          !sponsor || sponsor.some((parent) => parent.approval === g.approval),
+      );
+      if (allowed.length) {
+        const output = preview(db, scope, kind);
+        if (allowed.some((g) => g.approval === output.approval))
+          content = output.content;
+      }
+    } catch {
+      /* 不把底层错误交给接收端。 */
+    }
+    try {
+      audit?.({
+        ...actor,
+        workspace,
+        part: kind,
+        allowed: content !== undefined,
+        at: Date.now(),
+      });
+    } catch {
+      throw Error(denied);
+    }
+    if (content === undefined) throw Error(denied);
+    return content;
+  };
+}
+
 export function readPublication(
   db: Db,
   load: () => unknown,
   recipient: string,
   kind: Part,
+  audit?: Audit,
 ) {
   try {
-    const { grants, ...scope } = policy.parse(load());
-    const allowed = grants.filter(
-      (g) => g.recipient === recipient && g.part === kind,
-    );
-    if (!allowed.length) throw Error();
-    const output = preview(db, scope, kind);
-    if (allowed.some((g) => g.approval === output.approval))
-      return output.content;
+    return publicationReader(db, load, recipient, audit)(kind);
   } catch {
-    /* 对接收者隐藏私有路径、编号及数据错误。 */
+    throw Error(denied);
   }
-  throw Error(denied);
 }
 
 // 单独注册工具，不向接收方连接原工作台的查询、资源、导出和写入路径。
@@ -119,7 +213,9 @@ export function publicationServer(
   db: Db,
   load: () => unknown,
   recipient: string,
+  audit?: Audit,
 ) {
+  const read = publicationReader(db, load, recipient, audit);
   const server = new McpServer({
     name: "sand-table-publication",
     version: "1.0.0",
@@ -138,7 +234,7 @@ export function publicationServer(
           content: [
             {
               type: "text" as const,
-              text: readPublication(db, load, recipient, part),
+              text: read(part),
             },
           ],
         };

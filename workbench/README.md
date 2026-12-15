@@ -136,3 +136,29 @@ node --experimental-strip-types server/publication-cli.ts serve workspace.db pol
 ~~~
 
 删除对应授权后，下一次读取即被拒绝。已导出的副本无法收回。源表版本变化后须重新批准相应内容。此独立入口不更改常规工作台的权限，暂不提供联网身份认证或自动更新。
+
+### 给个人助手和项目 AI 分配身份
+
+在同一份私有策略中，grants 保留给直接接收者，另加 agents 数组。由项目所有者维护策略。下面的两项可分别加入 agents，替换摘要后使用。
+
+~~~json
+[
+  {
+    "id": "research-helper",
+    "kind": "delegated",
+    "delegator": "guest",
+    "permissions": [{"part": "display", "approval": "展示预览的64位十六进制摘要"}]
+  },
+  {
+    "id": "project-reviewer",
+    "kind": "project",
+    "permissions": [{"part": "source", "approval": "源表预览的64位十六进制摘要"}]
+  }
+]
+~~~
+
+发布者把 serve 或 export 的接收者参数设为对应的 AI 编号。助手只能读取它和 guest 都获准的同一种、同一版内容。常驻 AI 由项目直接授权，不随 guest 离开而失去自己的授权。删除 AI 条目即撤销其授权。不要复用已退出成员的编号。AI 不能再转委托，不能同时列入 grants。旧策略没有 agents 时保留直接接收者行为。
+
+每次读取重新检查委托关系。换委托人或换身份类型后，需用新身份重建连接。发布命令在策略旁追加同名的 .decisions.jsonl 私有日志，记录时间、工作空间、身份、委托人、内容种类与是否准许。记录写入失败则不交付。日志不包含正文、路径或批准摘要。批准记录不能证明文件最终写入或模型已阅读。日志与策略同属发布者，应存放在仅发布者可写的目录中。
+
+这些身份由可信宿主为独立发布通道指定。选择常驻身份不会启动推理、安排定时任务或赋予写入权。
