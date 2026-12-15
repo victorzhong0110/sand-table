@@ -43,6 +43,7 @@ T83、T84 已在 #121、#122 合入。T85 记录交互审查，T89 为独立样�
 
 | 卡 | 标题 | 执行 | 依赖 |
 |---|---|---|---|
+| [T95](T95-development-plan.md) | [共同研究环境的开发规划](../../vision/plan/README.md)（仅讨论） | chatgpt | T93 |
 | [T85](T85-interaction-direction.md) | 审查交互路径与下一轮验收 | chatgpt | T83、T84 |
 | [T89](T89-freeform-board.md) | 自由编辑白板样稿 | chatgpt | T85 |
 | [T91](T91-composable-views.md) | 同一份内容的可组合视角 | chatgpt | T89、T40、T48、T49 |
