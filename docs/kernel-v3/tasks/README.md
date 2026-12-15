@@ -56,6 +56,7 @@ T83、T84 已在 #121、#122 合入。T85 记录交互审查，T89 为独立样�
 | [T101](T101-shared-discussion.md) | 让参与者接续同一串批注 | chatgpt | T100 |
 | [T102](T102-publication.md) | 分开批准展示和原件 | chatgpt | T101 |
 | [T103](T103-delegation.md) | 区分个人委托与项目常驻 AI | chatgpt | T102 |
+| [T104](T104-profile-recovery.md) | 重启后按浏览器配置恢复视角 | chatgpt | T103 |
 | [T90](T90-direct-editing.md) | 在正式白板上直接编辑图中的元素 | 待分配 | T89、T30、T33 |
 | [T86](T86-selection-snapshot.md) | 让 AI 读到发问时指着的对象 | 待分配 | T85、T80、T90 |
 | [T87](T87-board-playback.md) | 在原对象上播放可打断的讲解 | 待分配 | T86、T72 |

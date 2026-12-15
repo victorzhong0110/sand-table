@@ -1,6 +1,12 @@
 import { createServer, type IncomingMessage } from "node:http";
-import { readFileSync, existsSync, unlinkSync } from "node:fs";
-import { randomBytes } from "node:crypto";
+import {
+  readFileSync,
+  existsSync,
+  unlinkSync,
+  writeFileSync,
+  renameSync,
+} from "node:fs";
+import { randomBytes, createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
 import {
@@ -132,7 +138,37 @@ export async function startLocal(options: {
     string,
     { lastSeen: number; lastTool?: string; observationScope: string }
   >();
+  // 浏览器存储按来源隔离。仅续接上次同一来源的主视角，不保存令牌或选择。
+  const profileFile = options.sessionFile + ".primary-view";
   let primaryProfile: string | undefined;
+  function isPrimary(profile: unknown) {
+    if (typeof profile !== "string" || !/^[a-f0-9-]{36}$/.test(profile))
+      return false;
+    const hash = createHash("sha256")
+      .update(origin + "\n" + profile)
+      .digest("hex");
+    if (primaryProfile === undefined) {
+      if (existsSync(profileFile)) {
+        const [savedOrigin, savedHash] = readFileSync(
+          profileFile,
+          "utf8",
+        ).split("\n");
+        if (savedOrigin === origin) primaryProfile = savedHash ?? "";
+      }
+      if (primaryProfile === undefined) {
+        const temp = profileFile + "." + randomBytes(12).toString("hex");
+        writeFileSync(temp, origin + "\n" + hash, { mode: 0o600, flag: "wx" });
+        try {
+          renameSync(temp, profileFile);
+        } catch (error) {
+          unlinkSync(temp);
+          throw error;
+        }
+        primaryProfile = hash;
+      }
+    }
+    return hash === primaryProfile;
+  }
   const config = connectionConfig(options.sessionFile, mcpEntry);
   // The browser always attaches Origin to same-origin POSTs, so the same
   // comparison that guards /rpc also proves a request came from our own page.
@@ -346,14 +382,12 @@ export async function startLocal(options: {
         return;
       }
       if (path === "/bootstrap") {
-        const profile = data?.viewProfile;
-        if (typeof profile === "string" && /^[a-f0-9-]{36}$/.test(profile))
-          primaryProfile ??= profile;
+        const primaryView = isPrimary(data?.viewProfile);
         json({
           boardResult: await primary(),
           config,
           status: status(),
-          primaryView: profile === primaryProfile,
+          primaryView,
         });
         return;
       }
