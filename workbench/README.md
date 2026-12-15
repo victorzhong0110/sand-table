@@ -92,3 +92,47 @@ npm run test:blank 检查无仓库启动、拖入和编辑、嵌套、AI 消息�
 本地宿主在支持 Web Locks 的浏览器中为同时打开的标签页分配独立视角。首个浏览器配置的主窗口沿用 local-human。副窗口刷新时尝试恢复原视角，另开窗口不会复制它的选择。关闭副窗口后不保证新标签页能接回它。没有 Web Locks 时优先隔离，刷新可能需要重选。视角编号仅用于定位，不作为用户身份或访问权限。
 
 同一工作空间仍共享作品内容。明确传入 viewId 的 sand_context 读取指定视角。省略时仍按最近更新取视角，多个窗口并用时须核对实际选中项。它不能还原先前的提问画面。
+
+## 分开发布趋势图与源表
+
+在可信发布者机器的 workbench 目录操作。只向接收者交付批准的文件或受控的 stdio 通道。数据库、预览、启动命令的控制权和策略文件留在发布端。可以访问完整工作台、数据库或能自行启动任意命令的人仍拥有原来的访问能力。
+
+在发布者私有目录新建 policy.json。编号取自当前工作空间、白板、图表对象、展示和源表。仅分享源表时可省略 placement。初始不授予任何读取权。
+
+~~~json
+{
+  "workspace": "lab",
+  "sourceId": "源表对象编号",
+  "placement": {
+    "boardId": "展示所在白板编号",
+    "presentationId": "这一次展示的编号",
+    "chartId": "图表对象编号"
+  },
+  "grants": []
+}
+~~~
+
+先在本地预览。每条命令输出一个对应本次内容和版本的摘要。检查文件本身后再决定是否批准。输出文件必须尚不存在。
+
+~~~bash
+node --experimental-strip-types server/publication-cli.ts preview workspace.db policy.json display review.svg
+node --experimental-strip-types server/publication-cli.ts preview workspace.db policy.json source review.json
+~~~
+
+- display 只支持 v2 单条数值折线和 v2 源表。横纵轴分别归一化，保留点数和相对形状，可能据此推断趋势。缺值、动态联动筛选或映射不受支持时拒绝生成。
+- source 包含源表全部列和行，包括筛选隐藏的内容、列名与行键。它不附带批注、外部文件、历史或写入权。
+
+例如，仅向 guest 提供趋势，在 grants 数组加入一项，替换摘要占位符。单独授予源表时另用 source 和源表预览摘要。
+
+~~~json
+{"recipient":"guest","part":"display","approval":"替换为展示预览的64位十六进制摘要"}
+~~~
+
+发布端可生成文件，或由可信宿主固定接收者并启动只读 MCP。后者仅提供 read_publication，参数 part 只能是 display 或 source。接收者不传身份、路径或对象编号。
+
+~~~bash
+node --experimental-strip-types server/publication-cli.ts export workspace.db policy.json guest display shared.svg
+node --experimental-strip-types server/publication-cli.ts serve workspace.db policy.json guest
+~~~
+
+删除对应授权后，下一次读取即被拒绝。已导出的副本无法收回。源表版本变化后须重新批准相应内容。此独立入口不更改常规工作台的权限，暂不提供联网身份认证或自动更新。

@@ -140,3 +140,4 @@ export type {
 export { toObjectRow, toPresentationRow, toRelationRow } from "./rows.ts";
 export { migrateData, migrateRow } from "./migrate.ts";
 export type { MigratedObjectRow, MigrationResult } from "./migrate.ts";
+export { publicationInput } from "./publication.ts";
