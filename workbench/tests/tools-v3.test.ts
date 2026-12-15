@@ -1252,3 +1252,129 @@ test("sand_context 精确核对限定原窗口，不回退、不推进人的编�
     await session.close();
   }
 });
+
+test("项目内人和两个 AI 接续同一条局部批注，分页按修订核对", async () => {
+  const session = await open();
+  const { client } = session;
+  const peer = createServerV3({
+    workspaceRoot: session.root,
+    workspaceId: "test",
+  });
+  const other = new Client({ name: "reviewer", version: "1" });
+  const [left, right] = InMemoryTransport.createLinkedPair();
+  try {
+    await Promise.all([other.connect(left), peer.server.connect(right)]);
+    const boardId = (await call(client, "sand_status")).data.homeBoardId;
+    const made = await call(client, "app_edit", {
+      commands: [
+        { op: "object.create", ref: "n", type: "base.note", title: "测量记录" },
+        ...["a", "b"].map((ref) => ({
+          op: "presentation.create",
+          ref,
+          objectId: "@n",
+          boardId,
+        })),
+      ],
+    });
+    const { a, b, n } = made.data.created as Record<string, string>;
+    const post = async (c: Client, body: string, parent?: string) => {
+      const r = await call(c, parent ? "sand_edit" : "app_edit", {
+        commands: [
+          {
+            op: "object.create",
+            ref: "c",
+            type: "base.comment",
+            data: { body },
+          },
+          {
+            op: "relation.create",
+            kind: parent ? "base.reply_to" : "base.comments_on",
+            sourceId: "@c",
+            targetId: parent ?? n,
+            ...(parent
+              ? {}
+              : { attributes: { scope: "presentation", presentationId: a } }),
+          },
+        ],
+      });
+      assert.equal(r.isError, false, r.text);
+      return (r.data.created as Record<string, string>).c;
+    };
+    const read = async (c: Client, discussion: unknown) => {
+      const r = await call(c, "sand_read", { ids: [n], discussion });
+      assert.equal(r.isError, false, r.text);
+      assert.ok(Buffer.byteLength(r.text) <= 4096);
+      return r.data as {
+        entries: {
+          id: string;
+          parentId: string;
+          rootId: string;
+          preview: string;
+          bodyTruncated: boolean;
+          createdBy: string;
+        }[];
+        next: unknown;
+      };
+    };
+    const root = await post(client, "请核对这个样本");
+    assert.deepEqual((await read(other, {})).entries, []);
+    assert.deepEqual((await read(other, { presentationId: b })).entries, []);
+    assert.equal(
+      (await read(client, { presentationId: a })).entries[0].id,
+      root,
+    );
+    const first = await post(client, "可能是采样偏差", root);
+    assert.equal(
+      (await read(other, { presentationId: a })).entries.find(
+        (e) => e.id === first,
+      )?.parentId,
+      root,
+    );
+    const second = await post(other, "另一个解释", first);
+    const reply = (await read(client, { presentationId: a })).entries.find(
+      (e) => e.id === second,
+    );
+    assert.equal(reply?.createdBy, "reviewer");
+    assert.equal(reply?.rootId, root);
+    const ui = await call(client, "app_comments", {
+      action: "thread",
+      workspaceId: "test",
+      objectId: n,
+      presentationId: a,
+    });
+    const data = ui.result._meta?.data as {
+      entries: { id: string; body: string }[];
+    };
+    assert.equal(data.entries.find((e) => e.id === second)?.body, "另一个解释");
+    const long = "🌊".repeat(300);
+    for (let i = 0; i < 5; i++) await post(other, long, second);
+    const page = await read(client, { presentationId: a });
+    assert.ok(page.next);
+    const seen = [...page.entries];
+    let next: unknown = page.next;
+    while (next) {
+      const more = await read(client, next);
+      assert.ok(more.entries.length && seen.length < 8);
+      seen.push(...more.entries);
+      next = more.next;
+    }
+    assert.equal(new Set(seen.map((e) => e.id)).size, 8);
+    const sample = seen.find((e) => e.bodyTruncated)!;
+    assert.equal(sample.preview, "🌊".repeat(256));
+    assert.ok(
+      (await call(client, "sand_read", { ids: [sample.id] })).text.includes(
+        long,
+      ),
+    );
+    await post(other, "补充", root);
+    assert.equal(
+      (await call(client, "sand_read", { ids: [n], discussion: page.next }))
+        .data.code,
+      "VERSION_CONFLICT",
+    );
+  } finally {
+    await other.close();
+    peer.dispose();
+    await session.close();
+  }
+});

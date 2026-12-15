@@ -276,3 +276,29 @@ test("祖先移除会使所有下级回复失效，导出保留正文并校验�
     db.close();
   }
 });
+
+test("讨论分页排除已移除的展示和讨论，不混入其他副本", (t) => {
+  const s = fixture(t);
+  const shared = s.create("共享").comment;
+  const local = s.create("局部", { presentationId: s.first }).comment;
+  s.create("回复", { parent: local });
+  const read = (id?: string) =>
+    readComments(s.db, s.target, id, { offset: 0 }).entries;
+  assert.equal(read(s.first).length, 3);
+  assert.deepEqual(
+    read().map((e) => e.id),
+    [shared],
+  );
+  assert.throws(
+    () => readComments(s.db, s.target, s.first, { offset: 1 }),
+    /修订号/,
+  );
+  s.edit({ op: "presentation.delete", id: s.first });
+  assert.throws(() => read(s.first), /展示/);
+  assert.deepEqual(
+    read(s.second).map((e) => e.id),
+    [shared],
+  );
+  s.edit({ op: "object.delete", id: shared });
+  assert.deepEqual(read(), []);
+});

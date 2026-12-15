@@ -53,6 +53,7 @@ T83、T84 已在 #121、#122 合入。T85 记录交互审查，T89 为独立样�
 | [T98](T98-task-subject.md) | 保留图中指认的对象和行 | chatgpt | T97 |
 | [T99](T99-context-check.md) | 同机对话核对指定视角的指认 | chatgpt | T98 |
 | [T100](T100-bridge-context.md) | 按本地桥连接隔离核对摘要 | chatgpt | T99 |
+| [T101](T101-shared-discussion.md) | 让参与者接续同一串批注 | chatgpt | T100 |
 | [T90](T90-direct-editing.md) | 在正式白板上直接编辑图中的元素 | 待分配 | T89、T30、T33 |
 | [T86](T86-selection-snapshot.md) | 让 AI 读到发问时指着的对象 | 待分配 | T85、T80、T90 |
 | [T87](T87-board-playback.md) | 在原对象上播放可打断的讲解 | 待分配 | T86、T72 |
