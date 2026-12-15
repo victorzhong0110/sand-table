@@ -128,7 +128,7 @@ node --experimental-strip-types server/publication-cli.ts preview workspace.db p
 {"recipient":"guest","part":"display","approval":"替换为展示预览的64位十六进制摘要"}
 ~~~
 
-发布端可生成文件，或由可信宿主固定接收者并启动只读 MCP。后者仅提供 read_publication，参数 part 只能是 display 或 source。接收者不传身份、路径或对象编号。
+发布端可生成文件，或由可信宿主固定接收者并启动只读 MCP。后者仅提供 read_publication，参数 part 可选 display、source 或 discussion。接收者不传身份、路径或对象编号。
 
 ~~~bash
 node --experimental-strip-types server/publication-cli.ts export workspace.db policy.json guest display shared.svg
@@ -162,3 +162,19 @@ node --experimental-strip-types server/publication-cli.ts serve workspace.db pol
 每次读取重新检查委托关系。换委托人或换身份类型后，需用新身份重建连接。发布命令在策略旁追加同名的 .decisions.jsonl 私有日志，记录时间、工作空间、身份、委托人、内容种类与是否准许。记录写入失败则不交付。日志不包含正文、路径或批准摘要。批准记录不能证明文件最终写入或模型已阅读。日志与策略同属发布者，应存放在仅发布者可写的目录中。
 
 这些身份由可信宿主为独立发布通道指定。选择常驻身份不会启动推理、安排定时任务或赋予写入权。
+
+### 只把一串批注交给接手者
+
+在上面的私有策略里保留 placement，在顶层加入 discussionId，取值为发布者用 sand_read 查到的该展示根批注编号（rootId）。仅支持附在这处展示上的讨论。对象级批注不在范围内。
+
+~~~bash
+node --experimental-strip-types server/publication-cli.ts preview workspace.db policy.json discussion review-thread.json
+~~~
+
+逐条检查正文里是否有人手写了内部信息。文件只附带局部编号 number、父编号 parent 和解决状态 resolved。确认后按上面的方式用打印出的摘要单独批准 discussion，再导出或交给只读 MCP。只批准曲线或源表的人看不到这串批注，反向也一样。
+
+~~~bash
+node --experimental-strip-types server/publication-cli.ts export workspace.db policy.json guest discussion thread.json
+~~~
+
+新回复会使旧批准失效。需要继续分享时重新预览并批准。单次核对最多扫描该展示可见的 200 条有效批注（含对象级），选中串的 JSON 最多 64 KiB，超限会停止。接收端不能回复，已交付的文件仍由接收者持有。
