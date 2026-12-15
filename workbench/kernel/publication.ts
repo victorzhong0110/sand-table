@@ -54,6 +54,11 @@ export function publicationInput(
       filtered
     )
       return unavailable();
-    return { table, chart, placementVersion: Number(display.version) };
+    return {
+      table,
+      chart,
+      revision: Number(getMeta(db, "revision")),
+      placementVersion: Number(display.version),
+    };
   });
 }

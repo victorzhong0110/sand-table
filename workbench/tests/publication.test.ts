@@ -354,3 +354,118 @@ test("发布命令以助手身份审计，委托人的撤销在同一 stdio 连�
     await client.close();
   }
 });
+
+test("只发布选中展示的一串批注，跨页保留回复关系，新增回复需要重新批准", (t) => {
+  const s = fixture(t);
+  const add = (body: string, parent?: string) =>
+    s.edit(
+      { op: "object.create", ref: "msg", type: "base.comment", data: { body } },
+      {
+        op: "relation.create",
+        kind: parent ? "base.reply_to" : "base.comments_on",
+        sourceId: "@msg",
+        targetId: parent ?? s.c.chart,
+        ...(parent
+          ? {}
+          : { attributes: { scope: "presentation", presentationId: s.c.a } }),
+      },
+    ).msg;
+  const discussionId = add("这里为什么下降？");
+  add("另一串内部讨论");
+  for (let i = 0; i < 21; i++) add("解释" + i, discussionId);
+  const scope = { ...s.scope, discussionId };
+  const { content, approval } = preview(s.db, scope, "discussion");
+  assert.equal(preview(s.db, scope, "display").approval, s.display.approval);
+  assert.equal(preview(s.db, scope, "source").approval, s.source.approval);
+  const rows = JSON.parse(content);
+  assert.equal(rows.length, 22);
+  const root = rows.find((r: { parent: number | null }) => r.parent === null);
+  assert.equal(root.body, "这里为什么下降？");
+  for (const r of rows) if (r !== root) assert.equal(r.parent, root.number);
+  for (const privateValue of [discussionId, s.c.a, "内部", "human", "保密"])
+    assert.ok(!content.includes(privateValue));
+  assert.throws(() =>
+    preview(s.db, { ...scope, discussionId: s.c.note }, "discussion"),
+  );
+  assert.throws(() =>
+    preview(
+      s.db,
+      { ...scope, placement: { ...scope.placement, presentationId: s.c.b } },
+      "discussion",
+    ),
+  );
+  assert.throws(() => s.read("both", "discussion"));
+  const load = () => ({
+    ...scope,
+    grants: [{ recipient: "guest", part: "discussion", approval }],
+  });
+  const read = publicationReader(s.db, load, "guest");
+  assert.equal(read("discussion"), content);
+  for (const p of ["source", "display"] as const)
+    assert.throws(() => read(p), /未获批准/);
+  add("私下补充", discussionId);
+  assert.throws(() => read("discussion"), /未获批准/);
+});
+test("助手通过只读通道取同一份批注，撤销委托人授权后旧连接失效", async (t) => {
+  const s = fixture(t);
+  const discussionId = s.edit(
+    {
+      op: "object.create",
+      ref: "question",
+      type: "base.comment",
+      data: { body: "如何复现？" },
+    },
+    {
+      op: "relation.create",
+      kind: "base.comments_on",
+      sourceId: "@question",
+      targetId: s.c.chart,
+      attributes: { scope: "presentation", presentationId: s.c.a },
+    },
+  ).question;
+  const file = join(s.root, s.workspace, "workspace.db"),
+    config = join(s.root, "policy.json"),
+    out = join(s.root, "thread.json");
+  const scope = { ...s.scope, discussionId };
+  const save = (grants: unknown[], agents: unknown[] = []) =>
+    writeFileSync(config, JSON.stringify({ ...scope, grants, agents }));
+  save([]);
+  const cmd = ["--experimental-strip-types", "server/publication-cli.ts"];
+  const run = (mode: string, ...args: string[]) =>
+    execFileSync(process.execPath, [...cmd, mode, file, config, ...args], {
+      encoding: "utf8",
+    });
+  const approval = run("preview", "discussion", out).trim();
+  const permission = { part: "discussion", approval };
+  const agents = [
+    {
+      kind: "delegated",
+      delegator: "guest",
+      id: "helper",
+      permissions: [permission],
+    },
+  ];
+  save([{ recipient: "guest", ...permission }], agents);
+  run("export", "guest", "discussion", out + ".copy");
+  const content = readFileSync(out, "utf8");
+  assert.equal(readFileSync(out + ".copy", "utf8"), content);
+  const client = new Client({ name: "helper", version: "1" });
+  try {
+    await client.connect(
+      new StdioClientTransport({
+        command: process.execPath,
+        args: [...cmd, "serve", file, config, "helper"],
+      }),
+    );
+    const read = () =>
+      client.callTool({
+        name: "read_publication",
+        arguments: { part: "discussion" },
+      });
+    assert.deepEqual((await read()).content, [{ type: "text", text: content }]);
+    save([], agents);
+    assert.equal((await read()).isError, true);
+  } finally {
+    await client.close();
+  }
+});

@@ -4,6 +4,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import {
   type Decision,
   preview,
+  part,
   publicationServer,
   readPublication,
   policy,
@@ -22,25 +23,20 @@ if (mode === "serve" && !kind) {
   await server.connect(new StdioServerTransport());
 } else {
   try {
-    if (
-      mode === "preview" &&
-      (who === "display" || who === "source") &&
-      kind &&
-      !target
-    ) {
+    if (mode === "preview" && part.safeParse(who).success && kind && !target) {
       const { grants: _, agents: __, ...scope } = policy.parse(load());
-      const result = preview(db, scope, who);
+      const result = preview(db, scope, part.parse(who));
       writeFileSync(kind, result.content, { flag: "wx", mode: 0o600 });
       console.log(result.approval);
-    } else if (
-      mode === "export" &&
-      (kind === "display" || kind === "source") &&
-      target
-    ) {
-      writeFileSync(target, readPublication(db, load, who, kind, audit), {
-        flag: "wx",
-        mode: 0o600,
-      });
+    } else if (mode === "export" && part.safeParse(kind).success && target) {
+      writeFileSync(
+        target,
+        readPublication(db, load, who, part.parse(kind), audit),
+        {
+          flag: "wx",
+          mode: 0o600,
+        },
+      );
     } else throw Error("请检查发布模式、内容种类和输出路径。");
   } finally {
     db.close();
