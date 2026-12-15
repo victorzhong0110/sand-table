@@ -46,11 +46,11 @@
 
 ## 提交身份
 
-所有提交的作者和提交者都必须是 `victorzhong0110 <victorzhong0110@gmail.com>`。GitHub 上只能看到这个账号，不能靠作者名区分是谁写的。用本次命令的环境变量设置，**不要修改 git config**：
+所有提交的作者和提交者都统一使用 `Vic. <victorzhong0110@gmail.com>`。姓名末尾保留英文句点。GitHub 账号为 `victorzhong0110`。模型标记只写在提交说明的最后一行。用本次命令的环境变量设置，**不要修改 git config**：
 
 ```bash
-GIT_AUTHOR_NAME=victorzhong0110 GIT_AUTHOR_EMAIL=victorzhong0110@gmail.com \
-GIT_COMMITTER_NAME=victorzhong0110 GIT_COMMITTER_EMAIL=victorzhong0110@gmail.com \
+GIT_AUTHOR_NAME=Vic. GIT_AUTHOR_EMAIL=victorzhong0110@gmail.com \
+GIT_COMMITTER_NAME=Vic. GIT_COMMITTER_EMAIL=victorzhong0110@gmail.com \
 git commit -m "说明"
 ```
 
@@ -68,7 +68,7 @@ fix: 说明改了什么
 G
 ```
 
-提交说明里不能有 `Co-authored-by`。推送前运行 `git log -1 --format=%B` 检查：最后一行是上表里的一个字母；如果工具或钩子自动加上了 `Co-authored-by`，用 `git commit --amend` 删掉（同样带上面的环境变量，并保留署名）再推送。
+提交说明里不能有 `Co-authored-by`。推送前运行 `git log -1 --format='%an <%ae>%n%cn <%ce>%n%B'` 检查：最后一行是上表里的一个字母；如果工具或钩子自动加上了 `Co-authored-by`，用 `git commit --amend` 删掉（同样带上面的环境变量，并保留署名）再推送。
 
 ## 白板交互改动
 
