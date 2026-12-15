@@ -207,11 +207,38 @@ try {
   await page.screenshot({ path: "artifacts/local-connect.png" });
   await frame().getByRole("button", { name: "返回白板" }).click();
   await page.screenshot({ path: "artifacts/local-board.png" });
+  const peer = await browser.newPage();
+  const view = (p: typeof page) =>
+    p.evaluate(() => sessionStorage.getItem("sand-window-view"));
+  const openBoard = async (p: typeof page) => {
+    await p.goto(connection.url + "#session=" + connection.token);
+    await p.frameLocator("iframe").locator(".component-card").first().waitFor();
+    return view(p);
+  };
+  const mainView = await view(page);
+  assert.equal(mainView, "local-human");
+  const secondView = await openBoard(peer);
+  assert.ok(secondView && secondView !== mainView);
+  const before = await call("sand_context", { viewId: mainView });
+  assert.ok(before.selection.length);
+  await peer.goto("about:blank");
   const oldToken = connection.token;
   await stop();
   await frame().locator('[data-connection="off"]').waitFor({ timeout: 8000 });
   assert.equal(existsSync(sessionFile), false);
+  await page.goto("about:blank");
   connection = await launch();
+  assert.equal(await openBoard(peer), secondView, "副窗口先重连也不接管主视角");
+  assert.equal(await openBoard(page), mainView, "主窗口仍能接回原视角");
+  assert.deepEqual(
+    (await call("sand_context", { viewId: mainView })).selection,
+    before.selection,
+  );
+  assert.deepEqual(
+    (await call("sand_context", { viewId: secondView })).selection,
+    [],
+  );
+  await peer.close();
   assert.notEqual(connection.token, oldToken);
   const again = await call("sand_status");
   assert.equal(again.homeBoardId, browserId);
