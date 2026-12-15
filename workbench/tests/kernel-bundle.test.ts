@@ -456,7 +456,7 @@ test("往返：内容、附件、外框坐标和包状态一致，已删除的�
     };
     assert.equal(bundle.format, WORKSPACE_BUNDLE_FORMAT);
     assert.equal(bundle.formatVersion, 3);
-    assert.equal(exported.filename, "sand-table-demo.json");
+    assert.equal(exported.filename, "sand-table-demo.sand");
     assert.equal(bundle.history, undefined);
     assert.equal(bundle.audit, undefined);
     assert.equal(bundle.views, undefined);

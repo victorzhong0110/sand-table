@@ -45,7 +45,6 @@ export type WorkspacePanelProps = {
   /** 重新读取列表。 */
   onRefresh?: () => void;
   onExport?: () => void;
-  onReload?: () => void;
   /** 读入一份工作空间 JSON。只在 v3 传入。 */
   onImport?: (json: string) => void;
   /** 最近一次导入的结果。 */
@@ -74,7 +73,6 @@ export function WorkspacePanel({
   onDelete,
   onRefresh,
   onExport,
-  onReload,
   onImport,
   importReport,
   recoveryMessage,
@@ -148,7 +146,7 @@ export function WorkspacePanel({
             <input
               ref={fileRef}
               type="file"
-              accept="application/json,.json"
+              accept=".sand,.json,application/json"
               hidden
               aria-label="选择要导入的工作空间文件"
               onChange={(event) => {
@@ -159,12 +157,17 @@ export function WorkspacePanel({
             />
           </>
         )}
-        {onReload && (
-          <button disabled={disabled} onClick={onReload}>
-            保留副本并重新加载
-          </button>
-        )}
       </div>
+      {(onExport || onImport) && (
+        <div className="workspace-meta">
+          {onExport && (
+            <div>
+              导出 .sand 包含整个工作空间的内容，分享前请检查批注和附件。
+            </div>
+          )}
+          {onImport && <div>导入 .sand 或旧版 .json 会新建本地副本。</div>}
+        </div>
+      )}
       {importError && (
         <p className="workspace-errors" role="alert">
           {importError}

@@ -240,7 +240,7 @@ export function exportWorkspaceBundle(
   const id = String(
     (payload.workspace as { id?: string } | undefined)?.id ?? "workspace",
   );
-  return { filename: `sand-table-${id}.json`, json };
+  return { filename: `sand-table-${id}.sand`, json };
 }
 
 /**

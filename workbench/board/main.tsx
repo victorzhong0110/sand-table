@@ -381,10 +381,6 @@ function Workbench() {
         });
         return { filename: exported.filename, json: exported.json };
       }
-      case "sand_reload_workspace":
-        throw Error(
-          "v3 内核的工作空间就是数据库文件，没有「保留副本并重新加载」这一步。",
-        );
       case "app_view":
         return callTool("app_view", args);
       case "sand_open_view":
@@ -563,12 +559,15 @@ function Workbench() {
         ],
       });
       if (result.isError) throw Error("宿主未接受下载，当前编辑仍保留。");
-      setRecoveryMessage("已导出当前工作空间。");
+      setRecoveryMessage(
+        "已导出 .sand 副本。后续编辑保存在本机，需要新副本时请再次导出。",
+      );
     } catch (error) {
       setError(readableError(error));
     }
   }
   async function importWorkspace(json: string) {
+    setImportReport(null);
     setBusy(true);
     setError("");
     try {
@@ -583,24 +582,6 @@ function Workbench() {
       await refreshWorkspaces();
     } catch (error) {
       setError(readableError(error));
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function reloadWorkspace() {
-    setBusy(true);
-    try {
-      const result = await call("sand_reload_workspace");
-      boardRef.current = result.board;
-      setBoard(result.board);
-      setSaveError("");
-      setError("");
-      setRecoveryMessage(
-        `本地编辑已保存到「${result.recoveryCopyTitle}」，已加载磁盘版本。可从工作空间列表切换到副本。`,
-      );
-      await refreshWorkspaces();
-    } catch (error) {
-      setError(String(error));
     } finally {
       setBusy(false);
     }
@@ -1219,7 +1200,6 @@ function Workbench() {
           activeId: workspaceActiveId,
           busy,
           onExport: () => void exportWorkspace(),
-          onReload: () => void reloadWorkspace(),
           onImport: (json: string) => void importWorkspace(json),
           importReport,
           recoveryMessage,
