@@ -14,7 +14,13 @@ import {
   type Command,
 } from "../kernel/index.ts";
 import { basePack } from "../packs/base/index.ts";
-import { preview, readPublication, type Part } from "../server/publication.ts";
+import {
+  preview,
+  readPublication,
+  publicationReader,
+  type Decision,
+  type Part,
+} from "../server/publication.ts";
 
 function fixture(t: TestContext) {
   const root = mkdtempSync(join(tmpdir(), "sand-release-")),
@@ -201,6 +207,149 @@ test("独立 stdio 接收端只有发布读取，撤销即时生效，导出和�
     assert.deepEqual((await read("display")).content, denied.content);
     writeFileSync(config, "{");
     assert.equal((await read("display")).isError, true);
+  } finally {
+    await client.close();
+  }
+});
+
+test("助手取自身与委托人的授权交集，项目 AI 独立，旧连接不能换人", (t) => {
+  const s = fixture(t);
+  const display = { part: "display", approval: s.display.approval };
+  const source = { part: "source", approval: s.source.approval };
+  const assistant = {
+    id: "helper",
+    kind: "delegated",
+    delegator: "viewer",
+    permissions: [display, source],
+  };
+  const resident = { id: "resident", kind: "project", permissions: [source] };
+  const config = { ...s.policy, agents: [assistant, resident] };
+  const events: Decision[] = [];
+  const connect = (who: string) =>
+    publicationReader(
+      s.db,
+      () => config,
+      who,
+      (event) => events.push(event),
+    );
+  const read = connect("helper"),
+    project = connect("resident");
+  assert.equal(read("display"), s.display.content);
+  assert.throws(() => read("source"), /未获批准/);
+  assert.equal(project("source"), s.source.content);
+  assert.throws(() => project("display"), /未获批准/);
+  config.grants = config.grants.filter((g) => g.recipient !== "viewer");
+  assert.throws(() => read("display"), /未获批准/);
+  assert.equal(project("source"), s.source.content);
+  assistant.delegator = "both";
+  assistant.permissions = [display];
+  assert.throws(() => read("display"), /未获批准/);
+  const fresh = connect("helper");
+  assert.equal(fresh("display"), s.display.content);
+  assert.throws(() => fresh("source"), /未获批准/);
+  assistant.permissions = [{ ...display, approval: s.source.approval }];
+  assert.throws(() => fresh("display"), /未获批准/);
+  assert.deepEqual(
+    events.map((e) => e.allowed),
+    [true, false, true, false, false, true, false, true, false, false],
+  );
+  assert.equal(events[0].delegator, "viewer");
+  assert.equal(events[2].delegator, null);
+  assert.equal(events[7].delegator, "both");
+  assert.ok(!JSON.stringify(events).includes(s.display.approval));
+  assert.ok(!JSON.stringify(events).includes("保密样本"));
+});
+
+test("冲突身份、转委托和审计写入失败均拒绝", (t) => {
+  const s = fixture(t);
+  const entry = {
+    id: "helper",
+    kind: "delegated",
+    delegator: "viewer",
+    permissions: [{ part: "display", approval: s.display.approval }],
+  };
+  for (const agents of [
+    [entry, entry],
+    [entry, { ...entry, id: "other", delegator: "helper" }],
+    [entry, { ...entry, id: "viewer" }],
+    [{ ...entry, delegator: "helper" }],
+  ]) {
+    assert.throws(
+      () =>
+        readPublication(
+          s.db,
+          () => ({ ...s.policy, agents }),
+          "helper",
+          "display",
+        ),
+      /未获批准/,
+    );
+  }
+  assert.throws(
+    () =>
+      readPublication(
+        s.db,
+        () => s.policy,
+        "viewer",
+        "display",
+        () => {
+          throw Error("private path");
+        },
+      ),
+    /未获批准/,
+  );
+});
+
+test("发布命令以助手身份审计，委托人的撤销在同一 stdio 连接立即生效", async (t) => {
+  const s = fixture(t),
+    config = join(s.root, "delegated.json");
+  const agent = {
+    kind: "delegated",
+    id: "assistant",
+    delegator: "viewer",
+    permissions: [{ part: "display", approval: s.display.approval }],
+  };
+  const save = () =>
+    writeFileSync(config, JSON.stringify({ ...s.policy, agents: [agent] }));
+  save();
+  const client = new Client({ name: "both", version: "1" });
+  try {
+    await client.connect(
+      new StdioClientTransport({
+        command: process.execPath,
+        args: [
+          "--experimental-strip-types",
+          "server/publication-cli.ts",
+          "serve",
+          join(s.root, s.workspace, "workspace.db"),
+          config,
+          agent.id,
+        ],
+      }),
+    );
+    const read = () =>
+      client.callTool({
+        name: "read_publication",
+        arguments: { part: "display" },
+      });
+    assert.deepEqual((await read()).content, [
+      { type: "text", text: s.display.content },
+    ]);
+    s.policy.grants = [];
+    save();
+    assert.equal((await read()).isError, true);
+    const log = readFileSync(config + ".decisions.jsonl", "utf8")
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line));
+    assert.deepEqual(
+      log.map((e) => [e.recipient, e.delegator, e.allowed]),
+      [
+        ["assistant", "viewer", true],
+        ["assistant", "viewer", false],
+      ],
+    );
+    assert.ok(!JSON.stringify(log).includes(s.c.source));
   } finally {
     await client.close();
   }
