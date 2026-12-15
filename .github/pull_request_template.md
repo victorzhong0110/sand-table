@@ -25,4 +25,4 @@
 - [ ] 只改了任务卡“可改文件”里的文件
 - [ ] 没有新增卡片以外的依赖
 - [ ] `npm run format:check`、`npm run typecheck`、`npm test` 通过
-- [ ] 提交作者为 victorzhong0110，提交说明里没有 Co-authored-by
+- [ ] 作者和提交者均为 `Vic. <victorzhong0110@gmail.com>`，GitHub 账号为 `victorzhong0110`，提交说明末行单独标记模型，无 Co-authored-by
