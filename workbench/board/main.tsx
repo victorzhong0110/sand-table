@@ -133,7 +133,6 @@ function Workbench() {
   const navStackRef = useRef<unknown[]>([]);
   const [board, setBoard] = useState<Board>(),
     [error, setError] = useState(""),
-    [saveError, setSaveError] = useState(""),
     [ended, setEnded] = useState(false),
     [busy, setBusy] = useState(false);
   const [theme, setTheme] = useState("paper"),
@@ -289,9 +288,6 @@ function Workbench() {
         return v3HistoryMove("redo");
       case "sand_undo_to":
         return v3HistoryMove("jump", String(args.recordId ?? ""));
-      case "sand_workspace_status":
-        /* v3 的写入失败会当场报出来，没有单独的「保存失败」状态。 */
-        return { lastSaveError: "" };
       case "sand_list_workspaces": {
         const data: any = await callTool("app_workspace", { action: "list" });
         return {
@@ -374,12 +370,6 @@ function Workbench() {
         await store?.sync();
         refreshV3Board();
         return true;
-      }
-      case "sand_export_workspace": {
-        const exported: any = await callTool("app_workspace", {
-          action: "export",
-        });
-        return { filename: exported.filename, json: exported.json };
       }
       case "app_view":
         return callTool("app_view", args);
@@ -545,7 +535,9 @@ function Workbench() {
   async function exportWorkspace() {
     try {
       if (!app) throw Error("尚未连接宿主。");
-      const exported = await call("sand_export_workspace");
+      const exported = (await callTool("app_workspace", {
+        action: "export",
+      })) as { filename: string; json: string };
       const result = await app.downloadFile({
         contents: [
           {
@@ -1166,9 +1158,7 @@ function Workbench() {
         board={board}
         viewId={viewId}
         busy={busy}
-        error={[error || connectionError?.message, saveError]
-          .filter(Boolean)
-          .join("\n")}
+        error={error || connectionError?.message || ""}
         action={action}
         call={call}
         operate={operate}

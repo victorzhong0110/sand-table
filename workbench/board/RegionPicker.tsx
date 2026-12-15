@@ -1,3 +1,4 @@
+import { lensPreview } from "./runtime/resources.ts";
 import { useState, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 
@@ -27,10 +28,11 @@ export function RegionPicker({
 }: {
   id: string;
   revision: number;
-  saved: boolean;
+  saved?: Box;
   select: (region?: Box & { revision: number }) => void;
 }) {
   const [node, setNode] = useState<HTMLElement | null>(null);
+  const [preview, setPreview] = useState<ReturnType<typeof lensPreview>>();
   const [start, setStart] = useState<Point>();
   const [box, setBox] = useState<Box>();
 
@@ -49,6 +51,7 @@ export function RegionPicker({
     setBox(undefined);
   }
   function save(region?: Box) {
+    setPreview(region && node ? lensPreview(node, region) : undefined);
     cancel();
     select(region && { ...region, revision });
   }
@@ -67,6 +70,7 @@ export function RegionPicker({
       >
         {node ? "取消框选" : "框选给 AI"}
       </button>
+      {saved && !node && preview?.render(saved)}
       {saved && !node && <button onClick={() => save()}>清除区域</button>}
       {node &&
         createPortal(

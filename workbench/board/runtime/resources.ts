@@ -237,3 +237,9 @@ export function useViewModule<K extends keyof ViewModules>(
   }, [runtime, name, enabled]);
   return { loaded, error };
 }
+
+export function lensPreview(
+  ...args: Parameters<ViewModules["lens"]["previewRegion"]>
+) {
+  return globals.sandTableLens?.previewRegion(...args);
+}
