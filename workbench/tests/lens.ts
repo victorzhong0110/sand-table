@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, type Locator } from "playwright";
 import { startLocal } from "../local/service.ts";
-import { readConnection } from "../local/session.ts";
+import { request, readConnection } from "../local/session.ts";
 import { resultData } from "../board/data-client/results.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "sand-lens-"));
@@ -495,6 +495,29 @@ try {
       );
       await snap("preview");
       await button(f.locator("body"), "返回原图").click();
+      const ask = (pointing: string) =>
+        request(sessionFile, "/agent/rpc", {
+          connectionId: "lens-probe",
+          method: "tools/call",
+          params: { name: "sand_context", arguments: { pointing } },
+        });
+      const ticket = resultData(await ask("request"));
+      await page
+        .getByRole("button", { name: "核对指认 · " + ticket.code })
+        .click();
+      const preview = page.getByAltText("待发送的局部重绘");
+      await preview.waitFor();
+      assert.equal(await preview.getAttribute("src"), src);
+      await page.getByRole("button", { name: "附图发送", exact: true }).click();
+      await preview.waitFor({ state: "detached" });
+      const delivered = await ask(ticket.claim);
+      assert.deepEqual(resultData(delivered).region, picked.region);
+      assert.deepEqual(delivered.content[1], {
+        type: "image",
+        mimeType: "image/png",
+        data: src.split(",")[1],
+      });
+      assert.equal((await ask(ticket.claim)).isError, true);
       const scene = peer.locator("svg[data-mode]");
       const before = await scene.getAttribute("viewBox");
       await scene.hover();

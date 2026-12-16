@@ -1,3 +1,4 @@
+import { pointingBroker } from "./pointing.ts";
 import { createServer, type IncomingMessage } from "node:http";
 import {
   readFileSync,
@@ -173,7 +174,34 @@ export async function startLocal(options: {
   // The browser always attaches Origin to same-origin POSTs, so the same
   // comparison that guards /rpc also proves a request came from our own page.
   const sameOrigin = (req: IncomingMessage) => req.headers.origin === origin;
+  const pointing = pointingBroker(async (viewId) => {
+    const response = await client.callTool({
+      name: "sand_context",
+      arguments: { inspect: true, viewId },
+    });
+    if (!response.isError) return (response.structuredContent as any)?.data;
+  });
   const dispatch = async (method: string, params: any, scope?: string) => {
+    if (method === "tools/call") {
+      const args = params?.arguments;
+      if (
+        scope &&
+        params?.name === "sand_context" &&
+        args?.pointing !== undefined
+      ) {
+        if (Object.keys(args).length !== 1)
+          throw Error("临时指认请求不能附带其他参数。");
+        return pointing.agent(scope, args.pointing);
+      }
+      if (
+        params?.name === "app_view" &&
+        args?.action !== "get" &&
+        args?.action !== "camera"
+      )
+        pointing.changed(args?.viewId);
+      if (params?.name === "app_workspace" && args?.action === "switch")
+        pointing.changed();
+    }
     if (
       method === "tools/call" &&
       (params?.name === "sand_context" || params?.name === "app_view")
@@ -210,11 +238,15 @@ export async function startLocal(options: {
   };
   function pruneConnections() {
     for (const [id, c] of connections)
-      if (Date.now() - c.lastSeen >= 45000) connections.delete(id);
+      if (Date.now() - c.lastSeen >= 45000) {
+        pointing.revoke(c.observationScope);
+        connections.delete(id);
+      }
   }
   const status = () => {
     pruneConnections();
     return {
+      pointing: pointing.pending(),
       connections: [...connections.entries()]
         .filter(([, c]) => Date.now() - c.lastSeen < 45000)
         .map(([id, { lastSeen, lastTool }]) => ({ id, lastSeen, lastTool })),
@@ -362,9 +394,10 @@ export async function startLocal(options: {
           connections.get(data.connectionId)?.observationScope ??
           randomBytes(24).toString("hex");
         if (path === "/agent/status") {
-          if (data.state === "disconnected")
+          if (data.state === "disconnected") {
+            pointing.revoke(observationScope);
             connections.delete(data.connectionId);
-          else
+          } else
             connections.set(data.connectionId, {
               ...connections.get(data.connectionId),
               observationScope,
@@ -382,6 +415,11 @@ export async function startLocal(options: {
               : data.method,
         });
         json(await dispatch(data.method, data.params, observationScope));
+        return;
+      }
+      if (path === "/pointing") {
+        await pointing.decide(data);
+        json({ ok: true });
         return;
       }
       if (path === "/bootstrap") {
@@ -407,9 +445,15 @@ export async function startLocal(options: {
       json({ error: e instanceof Error ? e.message : "Request failed" }, 400);
     }
   });
+  const reap = setInterval(() => {
+    pruneConnections();
+    pointing.prune();
+  }, 5000).unref();
   async function close() {
     if (closed) return;
     closed = true;
+    clearInterval(reap);
+    pointing.clear();
     removeConnection(options.sessionFile, token);
     http.closeAllConnections();
     await new Promise<void>((resolve) => http.close(() => resolve()));

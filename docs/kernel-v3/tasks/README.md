@@ -63,6 +63,7 @@ T83、T84 已在 #121、#122 合入。T85 记录交互审查，T89 为独立样�
 | [T107](T107-local-sand.md) | 本地作品文件与旧格式兼容 | chatgpt | T106 |
 | [T108](T108-lens-preview.md) | 核对框选时的视角局部 | chatgpt | T107 |
 | [T109](T109-private-pointing.md) | 隔离未绑定对话的临时指认 | chatgpt | T108 |
+| [T110](T110-once-pointing.md) | 本地桥单次领取临时指认 | chatgpt | T109 |
 | [T90](T90-direct-editing.md) | 在正式白板上直接编辑图中的元素 | 待分配 | T89、T30、T33 |
 | [T86](T86-selection-snapshot.md) | 让 AI 读到发问时指着的对象 | 待分配 | T85、T80、T90 |
 | [T87](T87-board-playback.md) | 在原对象上播放可打断的讲解 | 待分配 | T86、T72 |

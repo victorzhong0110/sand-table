@@ -87,7 +87,43 @@ function freeze(svg: SVGSVGElement, area: DOMRect, box: Box) {
   });
 }
 
-function Preview({ image }: { image: Promise<string> }) {
+function Preview({
+  image,
+  box,
+  id,
+  revision,
+}: {
+  image: Promise<string>;
+  box: Box;
+  id: string | undefined;
+  revision: number;
+}) {
+  useEffect(() => {
+    const handle = (e: MessageEvent) => {
+      if (
+        e.source !== window.parent ||
+        !/^http:\/\/127[.]0[.]0[.]1:[0-9]+$/.test(e.origin) ||
+        e.data?.type !== "sand-table:preview-local" ||
+        !e.ports[0]
+      )
+        return;
+      const target = e.data.target,
+        r = target?.region;
+      if (
+        !id ||
+        target?.presentationId !== id ||
+        r?.revision !== revision ||
+        r.left !== box.left ||
+        r.right !== box.right ||
+        r.top !== box.top ||
+        r.bottom !== box.bottom
+      )
+        return;
+      void image.then((src) => e.ports[0].postMessage(src));
+    };
+    window.addEventListener("message", handle);
+    return () => window.removeEventListener("message", handle);
+  }, [image, box, id, revision]);
   const ref = useRef<HTMLDialogElement>(null);
   const [result, setResult] = useState<{
     image: Promise<string>;
@@ -127,7 +163,7 @@ function Preview({ image }: { image: Promise<string> }) {
               src={src}
               style={{ display: "block", maxHeight: "58vh", maxWidth: "70vw" }}
             />
-            <p>仅重绘框内的图形，不含工具栏和浮层。图片未发送给 AI。</p>
+            <p>仅重绘框内的图形，不含工具栏和浮层。此处仅供本地核对。</p>
           </>
         ) : (
           <p>
@@ -142,7 +178,7 @@ function Preview({ image }: { image: Promise<string> }) {
   );
 }
 
-export function previewRegion(node: HTMLElement, box: Box) {
+export function previewRegion(node: HTMLElement, box: Box, revision: number) {
   const svg = node.querySelector<SVGSVGElement>(
     ".lens-figure > svg[data-mode]",
   );
@@ -162,7 +198,14 @@ export function previewRegion(node: HTMLElement, box: Box) {
         saved.top === box.top &&
         saved.bottom === box.bottom
       )
-        return <Preview image={image} />;
+        return (
+          <Preview
+            image={image}
+            box={box}
+            id={node.dataset.id}
+            revision={revision}
+          />
+        );
     },
   };
 }
