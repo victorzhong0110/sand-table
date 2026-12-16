@@ -1,3 +1,4 @@
+import { pointingUI } from "./pointing-ui.ts";
 import { safeUrl } from "../board/data-client/spaces.ts";
 import { resultData } from "../board/data-client/results.ts";
 import {
@@ -201,7 +202,9 @@ const shell: ShellState = {
 function postShell() {
   toBoard({ type: "sand-table:shell", ...shell });
 }
+const displayPointing = window === window.top ? pointingUI(request) : undefined;
 function renderStatus(data: any) {
+  displayPointing?.(data.pointing);
   const entries = data.connections || [];
   const latest = entries
     .filter((c: any) => c.lastTool)

@@ -294,6 +294,10 @@ boardContents 和 changesSince 的 revision 必须与返回内容来自同一只
 
 本地 stdio 桥可被多个对话复用。凡是含 region 或 subject 的临时指认，对该桥的普通 sand_context 和 app_view get 返回空 selection，inspect 拒绝核对，不发摘要。失效后也不透露这次指向的展示。普通组件选择仍按原接口读取。可信宿主、原页面及直接打开数据库的独立服务仍可读取视图，不能将这些入口交给受限协作者。DSH 发送带 region 或 subject 的任务时核对 sessionId 和 sessionCreatedAt，缺少任一项或会话已变则拒绝。
 
+独立本地工作台的桥额外支持 sand_context 单参 pointing。传入 "request" 创建请求。code 是显示给人的核对码，claim 是仅供原对话保管的随机领取凭据，严禁发到正文、共享批注或其他会话。用户在原窗口核对并批准后，单独传 pointing 为该凭据。尚未批准时仅返回 pending 和 code。不要轮询。领取前重查连接作用域、窗口和选区摘要，一次成功后不可重放。返回 revision、presentationId、objectId、region 或 subject、imageAttached。只有获批的 PNG 通过 MCP image 内容块交付。没有图片时只确认范围或来源。临时请求不持久化，同时最多八项，每项两分钟，单图 base64 最多 150 万字符。
+
+连接仅用于限制凭据适用范围，不能证明会话身份。不同对话共享进程时仍依赖客户端隔离工具结果。仅可信本机页面可做单次批准。不能将共享进程、视角或显示名称提升为永久配对。DSH 路径仍交付范围或来源，未附图。
+
 已知视角时，可用 `{ inspect: true, viewId }` 只读核对单个展示。返回 viewId、board、revision、selection 和 fingerprint。展示附 objectVersion、presentationVersion、parentId、x、y、width、height，组内位置相对父框。保留核验过的 region 或 subject，不返回镜头原始字段、编辑历史、像素或正文，不推进 agent_reads。空选、多个展示、失效行或框都要求重新指认。
 
 再次调用时同时传入 `expectedFingerprint`。仅接受同一服务实例、同一数据库连接下相同的当前状态，核对范围含镜头和工作区修订。失败或响应缺少 fingerprint 时，不能用普通调用替代。相同状态可再次出现，摘要不证明操作顺序，也不能恢复过去的画面。本地工作台按 stdio 桥连接区分摘要，断线注销或心跳过期后重建的连接需重新核对。桥内多个对话仍可共用同一连接。摘要只用于比较状态，不识别收件人，不授予权限。无法确认视角时先请用户消歧。

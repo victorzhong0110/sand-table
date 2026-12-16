@@ -1,5 +1,6 @@
 import { startLocal } from "../local/service.ts";
-import { request } from "../local/session.ts";
+import { pointingBroker } from "../local/pointing.ts";
+import { readConnection, request } from "../local/session.ts";
 import { resultData } from "../board/data-client/results.ts";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
@@ -185,6 +186,70 @@ try {
       .presentationId,
     created.p,
   );
+  const { url, token } = readConnection(sessionFile);
+  async function browser(path: string, body: unknown) {
+    const response = await fetch(new URL(path, url), {
+      method: "POST",
+      headers: { Origin: new URL(url).origin, "X-Sand-Token": token },
+      body: JSON.stringify(body),
+    });
+    assert.ok(response.ok, await response.clone().text());
+    return response.json() as Promise<any>;
+  }
+  const viewId = "local-human";
+  const pinpoint = { ...select, viewId, selection: [more.lp], subject };
+  await invoke(server, "app_view", pinpoint);
+  const { fingerprint } = await invoke(server, "sand_context", {
+    viewId,
+    inspect: true,
+  });
+  const ticket = () =>
+    invoke(clients[0], "sand_context", { pointing: "request" });
+  const claim = (pointing: string, client = clients[0]) =>
+    client.callTool({ name: "sand_context", arguments: { pointing } });
+  const [a, b] = await Promise.all([ticket(), ticket()]);
+  assert.notEqual(a.code, b.code);
+  assert.notEqual(a.claim, b.claim);
+  assert.ok(!JSON.stringify(await browser("/status", {})).includes(a.claim));
+  assert.equal(resultData(await claim(a.claim)).pending, true);
+  await browser("/pointing", { code: a.code, viewId, fingerprint });
+  assert.equal((await claim(a.claim, clients[1])).isError, true);
+  assert.equal(resultData(await claim(b.claim)).pending, true);
+  const twice = await Promise.all([claim(a.claim), claim(a.claim)]);
+  assert.equal(twice.filter((r) => r.isError).length, 1);
+  assert.deepEqual(resultData(twice.find((r) => !r.isError)).subject, subject);
+  await browser("/pointing", { code: b.code, reject: true });
+  assert.equal((await claim(b.claim)).isError, true);
+  const stale = await ticket();
+  await browser("/pointing", { code: stale.code, viewId, fingerprint });
+  await invoke(server, "app_view", { ...select, viewId });
+  assert.equal((await claim(stale.claim)).isError, true);
+  let now = 1;
+  const broker = pointingBroker(
+    async () => undefined,
+    () => now,
+  );
+  const expired = resultData(await broker.agent("first", "request"));
+  now += 120001;
+  assert.equal((await broker.agent("first", expired.claim)).isError, true);
+  assert.deepEqual(broker.pending(), []);
+  const race = pointingBroker(async () => ({
+    fingerprint,
+    revision,
+    selection: [
+      { presentationId: created.p, objectId: created.a, title: "test", region },
+    ],
+  }));
+  const one = resultData(await race.agent("first", "request"));
+  await race.decide({ viewId, code: one.code, fingerprint });
+  const acquiring = race.agent("first", one.claim);
+  race.revoke("first");
+  assert.equal((await acquiring).isError, true);
+  const next = resultData(await race.agent("first", "request"));
+  await race.decide({ viewId, code: next.code, fingerprint });
+  race.changed(viewId);
+  assert.equal((await race.agent("first", next.claim)).isError, true);
+  console.log("同桥并发、跨桥、拒绝、单次领取、变更和过期通过");
   console.log("同名双桥、独立核对、心跳、重连和非桥调用通过");
 } finally {
   await Promise.all(clients.map((c) => c.close()));

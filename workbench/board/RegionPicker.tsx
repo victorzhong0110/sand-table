@@ -51,7 +51,9 @@ export function RegionPicker({
     setBox(undefined);
   }
   function save(region?: Box) {
-    setPreview(region && node ? lensPreview(node, region) : undefined);
+    setPreview(
+      region && node ? lensPreview(node, region, revision) : undefined,
+    );
     cancel();
     select(region && { ...region, revision });
   }
