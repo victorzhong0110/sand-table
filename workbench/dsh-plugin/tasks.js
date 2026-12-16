@@ -248,6 +248,11 @@ export function createTaskChannel(ctx, options) {
     async submit(input, agent, signal = new AbortController().signal) {
       await requireReady();
       const request = taskRequest.parse(input);
+      if (
+        (request.selection?.region || request.selection?.subject) &&
+        (!request.sessionId || request.sessionCreatedAt === undefined)
+      )
+        throw Error("临时指认需要确认当前会话，请等会话连接后重新提交。");
       const id = agent?.id;
       if (!id || (request.sessionId && request.sessionId !== id))
         throw Error("DSH 会话已切换，请重新确认提交目标。");

@@ -173,8 +173,11 @@ export async function startLocal(options: {
   // The browser always attaches Origin to same-origin POSTs, so the same
   // comparison that guards /rpc also proves a request came from our own page.
   const sameOrigin = (req: IncomingMessage) => req.headers.origin === origin;
-  const dispatch = async (method: string, params: any, scope = "browser") => {
-    if (method === "tools/call" && params?.name === "sand_context") {
+  const dispatch = async (method: string, params: any, scope?: string) => {
+    if (
+      method === "tools/call" &&
+      (params?.name === "sand_context" || params?.name === "app_view")
+    ) {
       return client.callTool({
         ...params,
         _meta: { ...params._meta, "sand-table/observationScope": scope },

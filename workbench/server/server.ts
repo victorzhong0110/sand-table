@@ -130,7 +130,8 @@ export function createServerV3(options: ServerOptions) {
             if (!current) throw new Error("这个服务还没有打开工作空间。");
             const scope = request.mcpReq._meta?.["sand-table/observationScope"];
             const result = await handler(args, {
-              ...(name === "sand_context" && typeof scope === "string"
+              ...((name === "sand_context" || name === "app_view") &&
+              typeof scope === "string"
                 ? { observationScope: scope }
                 : {}),
               actor: toolOptions?.appOnly ? HUMAN : agentActor(),
