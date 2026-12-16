@@ -616,6 +616,7 @@ export function context(
   actor: Actor,
   viewId?: string,
   registry?: Registry,
+  omitPointing = false,
 ): ContextResult {
   return transaction(db, () => {
     const view = viewId
@@ -634,7 +635,13 @@ export function context(
       );
     const board = view ? liveObject(db, String(view.board_id)) : undefined;
     const selection = view
-      ? selectionOf(db, view.selection, String(view.board_id), registry)
+      ? selectionOf(
+          db,
+          view.selection,
+          String(view.board_id),
+          registry,
+          omitPointing,
+        )
       : [];
     const seen = Number(
       (
@@ -878,6 +885,7 @@ export function readView(
   db: Db,
   viewId: string,
   registry?: Registry,
+  omitPointing = false,
 ): ViewState {
   return readOnly(db, () => {
     const view = db.prepare("SELECT * FROM views WHERE id = ?").get(viewId) as
@@ -897,6 +905,7 @@ export function readView(
         view.selection,
         String(view.board_id),
         registry,
+        omitPointing,
       ),
       camera: parseJson(view.camera, "views", viewId, "camera"),
       navStack: navStackOf(view.nav_stack, viewId),
@@ -1442,9 +1451,12 @@ function selectionOf(
   raw: unknown,
   boardId: string,
   registry?: Registry,
+  omitPointing = false,
 ) {
   const ids = parseJson(raw, "views", "", "selection");
   if (!Array.isArray(ids)) return [];
+  // 在版本校验之前判断，避免失效的局部退化为可见的整件选择。
+  if (omitPointing && ids.some((id) => typeof id !== "string")) return [];
   const selection: ContextResult["selection"] = [];
   for (const id of ids) {
     if (typeof id !== "string") continue;

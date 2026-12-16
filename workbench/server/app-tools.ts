@@ -341,7 +341,12 @@ export function registerAppTools(
     (args, ctx) => {
       const session = host.session();
       if (args.action === "get") {
-        const view = readView(ctx.db, args.viewId, ctx.registry);
+        const view = readView(
+          ctx.db,
+          args.viewId,
+          ctx.registry,
+          ctx.observationScope !== undefined,
+        );
         return {
           workspaceId: session.workspaceId,
           viewId: view.viewId,

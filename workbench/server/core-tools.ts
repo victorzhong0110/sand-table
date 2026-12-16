@@ -309,7 +309,7 @@ export function registerCoreTools(
   const observationKeys = new WeakMap<object, Buffer>();
   registrar.tool(
     "sand_context",
-    "See what the person is looking at now: the open board, the selection, and what they changed since you last called this. A selection may include subject with the observed objectId, version and optional rowKey picked in a lens. Read that source before editing. A region is a temporary rectangle on the displayed presentation at revision, with left/top/right/bottom normalized to 0..1 from top left. It provides no pixels, data identity or permission to edit. Default uses the most recently updated view, not necessarily the intended window. For one known view use inspect:true with viewId to read without advancing edit history. Repeat with expectedFingerprint from that inspection to check the same current state. Require a fingerprint in the reply. Never substitute a live read on failure. Geometry is parent-relative, not pixels of content.",
+    "See what the person is looking at now: the open board, the selection, and what they changed since you last called this. Unpaired local bridges omit temporary pointing selections. Never infer a private target from other views. A selection may include subject with the observed objectId, version and optional rowKey picked in a lens. Read that source before editing. A region is a temporary rectangle on the displayed presentation at revision, with left/top/right/bottom normalized to 0..1 from top left. It provides no pixels, data identity or permission to edit. Default uses the most recently updated view, not necessarily the intended window. For one known view use inspect:true with viewId to read without advancing edit history. Repeat with expectedFingerprint from that inspection to check the same current state. Require a fingerprint in the reply. Never substitute a live read on failure. Geometry is parent-relative, not pixels of content.",
     {
       viewId: z.string().min(1).optional(),
       inspect: z.boolean().optional(),
@@ -320,13 +320,27 @@ export function registerCoreTools(
     },
     (args, ctx) => {
       if (!args.inspect && !args.expectedFingerprint)
-        return context(ctx.db, ctx.actor, args.viewId, ctx.registry);
+        return context(
+          ctx.db,
+          ctx.actor,
+          args.viewId,
+          ctx.registry,
+          ctx.observationScope !== undefined,
+        );
       if (!args.viewId || !args.inspect)
         throw new CommandError(
           "INVALID_DATA",
           "核对时须指定原 viewId 和 inspect=true。",
         );
       const state = inspectSelection(ctx.db, args.viewId, ctx.registry);
+      if (
+        ctx.observationScope !== undefined &&
+        state.selection.some((item) => item.region || item.subject)
+      )
+        throw new CommandError(
+          "VERSION_CONFLICT",
+          "当前连接无法核对临时指认。请在原对话中确认，不要改读其他窗口。",
+        );
       let key = observationKeys.get(ctx.db);
       if (!key) {
         key = randomBytes(32);

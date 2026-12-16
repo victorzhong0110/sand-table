@@ -482,6 +482,8 @@ test("局部提问校验发问窗口，重选与重连不改变已提交的范�
   const request = {
     ...s.request,
     contextVersion: revision,
+    sessionId: agent.id,
+    sessionCreatedAt: fixture.session.header.createdAt,
     selection,
     targets: [{ objectId: created.n, version: 1 }],
   };
@@ -498,6 +500,21 @@ test("局部提问校验发问窗口，重选与重连不改变已提交的范�
     resolveScope: async () => s.scope,
   };
   let channel = createTaskChannel(ctx, options);
+  for (const identity of [
+    { sessionId: undefined },
+    { sessionCreatedAt: undefined },
+    { sessionId: "other" },
+    { sessionCreatedAt: request.sessionCreatedAt + 1 },
+  ]) {
+    await assert.rejects(
+      channel.submit(
+        { ...request, ...identity, requestId: randomUUID() },
+        agent,
+      ),
+      /会话/,
+    );
+    assert.equal(prompt, "");
+  }
   for (const patch of [
     { scope: "board" },
     { viewId: "other" },
@@ -593,6 +610,8 @@ test("观察图发问固定来源行，拒绝混合指认、错行与旧版本�
   const request = {
     ...s.request,
     contextVersion: revision,
+    sessionId: agent.id,
+    sessionCreatedAt: fixture.session.header.createdAt,
     selection,
     targets: [{ objectId: c.lens, version: 1 }],
   };
@@ -609,6 +628,21 @@ test("观察图发问固定来源行，拒绝混合指认、错行与旧版本�
     resolveScope: async () => s.scope,
   };
   let channel = createTaskChannel(ctx, options);
+  for (const identity of [
+    { sessionId: undefined },
+    { sessionCreatedAt: undefined },
+    { sessionId: "other" },
+    { sessionCreatedAt: request.sessionCreatedAt + 1 },
+  ]) {
+    await assert.rejects(
+      channel.submit(
+        { ...request, ...identity, requestId: randomUUID() },
+        agent,
+      ),
+      /会话/,
+    );
+    assert.equal(prompt, "");
+  }
   for (const patch of [
     { subject: { ...subject, rowKey: "one" } },
     { subject: { ...subject, version: 2 } },
